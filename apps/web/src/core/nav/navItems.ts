@@ -1,129 +1,63 @@
-import type { ModuleManifest } from '@intranet/shared';
+import type { MenuItem } from '@intranet/shared';
 
-/** Entrée de navigation : un manifeste, plus l'état d'activation et le groupe visuel. */
-export interface NavItem extends ModuleManifest {
-  /** Un module désactivé reste visible (« bientôt disponible ») mais n'est pas navigable. */
-  enabled: boolean;
-  /** `administration` : onglet affiché dans son propre repère de navigation (rangée du bas). */
-  group?: 'administration';
-  /** Phase du plan de réalisation qui apporte le contenu de la page. */
+/** Entrée de navigation : une entrée du menu de l'API, plus la phase qui apporte le contenu de la page. */
+export interface NavItem extends MenuItem {
+  /** Phase du plan de réalisation qui apporte le contenu de la page (affichage du gabarit vide). */
   phase?: number;
 }
 
+const item = (
+  id: string,
+  name: string,
+  route: string,
+  row: NavItem['row'],
+  order: number,
+  extra: Partial<NavItem> = {},
+): NavItem => ({
+  id,
+  name,
+  route,
+  row,
+  order,
+  enabled: true,
+  comingSoon: false,
+  core: false,
+  ...extra,
+});
+
 /**
- * Liste statique de la phase 0.
- * En phase 1, elle est remplacée par la réponse de `GET /api/menu` (EF-03) ;
- * la forme des entrées est déjà celle d'un manifeste de module.
+ * Menu de repli de la phase 0, identique à ce que renvoie \`GET /api/menu\` pour un administrateur.
+ * Il est remplacé par la réponse de l'API dès que l'interface de connexion existe (EF-03).
  */
 export const NAV_ITEMS: NavItem[] = [
-  {
-    id: 'accueil',
-    name: 'Accueil',
-    version: '0.0.0',
-    route: '/',
-    row: 'principale',
-    order: 10,
-    enabled: true,
-    phase: 2,
-  },
-  {
-    id: 'actualites',
-    name: 'Actualités et annonces',
-    version: '0.0.0',
-    route: '/actualites',
-    row: 'principale',
-    order: 20,
-    enabled: true,
-    phase: 2,
-  },
-  {
-    id: 'documents',
-    name: 'Partage de données',
-    version: '0.0.0',
-    route: '/documents',
-    row: 'principale',
-    order: 30,
-    enabled: true,
-    phase: 3,
-  },
-  {
-    id: 'outils',
-    name: 'Outils informatiques',
-    version: '0.0.0',
-    route: '/outils',
-    row: 'principale',
-    order: 40,
-    enabled: true,
-    phase: 4,
-  },
-  {
-    id: 'applications',
-    name: 'Applications DSSI',
-    version: '0.0.0',
-    route: '/applications',
-    row: 'principale',
-    order: 50,
-    enabled: true,
-    phase: 4,
-  },
-  {
-    id: 'admin',
-    name: 'Administration',
-    version: '0.0.0',
-    route: '/admin',
-    row: 'principale',
-    order: 60,
-    enabled: true,
-    group: 'administration',
-    phase: 1,
-  },
-  {
-    id: 'annuaire',
-    name: 'Annuaire des agents',
-    version: '0.0.0',
-    route: '/annuaire',
-    row: 'complementaire',
-    order: 10,
+  item('home', 'Accueil', '/', 'main', 10, { core: true, phase: 2 }),
+  item('news', 'Actualités et annonces', '/actualites', 'main', 20, { phase: 2 }),
+  item('documents', 'Partage de données', '/documents', 'main', 30, { phase: 3 }),
+  item('tools', 'Outils informatiques', '/outils', 'main', 40, { phase: 4 }),
+  item('applications', 'Applications DSSI', '/applications', 'main', 50, { phase: 4 }),
+  item('admin', 'Administration', '/admin', 'main', 60, { core: true, phase: 1 }),
+  item('directory', 'Annuaire des agents', '/annuaire', 'complementary', 10, {
     enabled: false,
-  },
-  {
-    id: 'support',
-    name: 'Support informatique',
-    version: '0.0.0',
-    route: '/support',
-    row: 'complementaire',
-    order: 20,
+    comingSoon: true,
+  }),
+  item('support', 'Support informatique', '/support', 'complementary', 20, {
     enabled: false,
-  },
-  {
-    id: 'salles',
-    name: 'Réservation de salles',
-    version: '0.0.0',
-    route: '/salles',
-    row: 'complementaire',
-    order: 30,
+    comingSoon: true,
+  }),
+  item('rooms', 'Réservation de salles', '/salles', 'complementary', 30, {
     enabled: false,
-  },
-  {
-    id: 'formations',
-    name: 'Formations',
-    version: '0.0.0',
-    route: '/formations',
-    row: 'complementaire',
-    order: 40,
+    comingSoon: true,
+  }),
+  item('training', 'Formations', '/formations', 'complementary', 40, {
     enabled: false,
-  },
-  {
-    id: 'assistant',
-    name: 'Assistant documentaire',
-    version: '0.0.0',
-    route: '/assistant',
-    row: 'complementaire',
-    order: 50,
+    comingSoon: true,
+  }),
+  item('assistant', 'Assistant documentaire', '/assistant', 'complementary', 50, {
     enabled: false,
-  },
+    comingSoon: true,
+  }),
 ];
 
-export function itemsOfRow(items: NavItem[], row: ModuleManifest['row']): NavItem[] {
+export function itemsOfRow(items: NavItem[], row: NavItem['row']): NavItem[] {
   return items.filter((i) => i.row === row).sort((a, b) => a.order - b.order);
 }

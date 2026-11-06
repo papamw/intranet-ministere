@@ -43,10 +43,8 @@ export function TopBar({ items = NAV_ITEMS }: { items?: NavItem[] }) {
   const burgerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
-  const principales = itemsOfRow(items, 'principale');
-  const complementaires = itemsOfRow(items, 'complementaire');
-  const navPrincipale = principales.filter((i) => i.group !== 'administration');
-  const navAdmin = principales.filter((i) => i.group === 'administration');
+  const principales = itemsOfRow(items, 'main');
+  const complementaires = itemsOfRow(items, 'complementary');
   const offset = topRowOffset(principales.length, complementaires.length);
 
   // Le menu se ferme quand on change de page.
@@ -125,17 +123,10 @@ export function TopBar({ items = NAV_ITEMS }: { items?: NavItem[] }) {
       <div className={s.tabs} data-testid="tabs">
         <div className={s.bottomRow} data-testid="row-bottom">
           <nav className={s.nav} aria-label="Navigation principale">
-            {navPrincipale.map((i) => (
+            {principales.map((i) => (
               <Tab key={i.id} item={i} />
             ))}
           </nav>
-          {navAdmin.length > 0 && (
-            <nav className={s.nav} aria-label="Administration">
-              {navAdmin.map((i) => (
-                <Tab key={i.id} item={i} />
-              ))}
-            </nav>
-          )}
         </div>
         {complementaires.length > 0 && (
           <div
