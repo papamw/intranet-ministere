@@ -1,12 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { ADMIN_MENU } from '../../test/fixtures';
 import { TopBar } from './TopBar';
 
 function setup(path = '/') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <TopBar />
+      <TopBar items={ADMIN_MENU} />
     </MemoryRouter>,
   );
 }
