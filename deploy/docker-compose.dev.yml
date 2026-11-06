@@ -1,0 +1,45 @@
+# Développement : docker compose -f deploy/docker-compose.dev.yml up
+name: intranet-dev
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-intranet}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-dev-only}
+      POSTGRES_DB: ${POSTGRES_DB:-intranet}
+    volumes:
+      - dbdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      retries: 10
+
+  api:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: dev }
+    command: npm run dev -w @intranet/api
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-intranet}:${POSTGRES_PASSWORD:-change-me-dev-only}@db:5432/${POSTGRES_DB:-intranet}
+    volumes:
+      - ../apps/api:/app/apps/api
+      - /app/apps/api/node_modules
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    build: { context: .., dockerfile: deploy/Dockerfile, target: dev }
+    command: npm run dev -w @intranet/web
+    environment:
+      API_URL: http://api:3000
+    volumes:
+      - ../apps/web:/app/apps/web
+      - ../packages:/app/packages
+      - /app/apps/web/node_modules
+    ports:
+      - '127.0.0.1:5173:5173'
+    depends_on:
+      - api
+
+volumes:
+  dbdata:

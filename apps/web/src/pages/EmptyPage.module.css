@@ -1,0 +1,22 @@
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.sub {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 16px;
+}
+.card {
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-carte);
+  padding: 24px;
+  color: var(--texte-secondaire);
+}
