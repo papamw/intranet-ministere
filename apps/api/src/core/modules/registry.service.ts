@@ -174,6 +174,33 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
     );
   }
 
+  /** Blocs d'accueil déclarés par les manifestes des modules installés. */
+  declaredHomeBlocks(): {
+    module: string;
+    id: string;
+    title: string;
+    order: number;
+    column: 'main' | 'side';
+  }[] {
+    return this.discovered.flatMap((d) =>
+      d.manifest.homeBlocks.map((b) => ({ module: d.manifest.id, ...b })),
+    );
+  }
+
+  /**
+   * Modules que cet utilisateur voit : installés, activés ou « bientôt disponibles », dont il est destinataire
+   * (l'administrateur voit tout). Source commune du menu et de la page d'accueil.
+   */
+  async visibleFor(roles: string[]): Promise<ModuleState[]> {
+    const isAdmin = roles.includes('admin');
+    return [...(await this.states()).values()]
+      .filter((m) => m.installed && (m.enabled || m.comingSoon))
+      .filter(
+        (m) => isAdmin || m.audience.length === 0 || m.audience.some((r) => roles.includes(r)),
+      )
+      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  }
+
   invalidate() {
     this.loadedAt = 0;
   }

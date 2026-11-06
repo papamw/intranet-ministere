@@ -15,24 +15,16 @@ export class MenuController {
   @Get()
   @AllowPasswordChange()
   async menu(@Req() req: AuthedRequest): Promise<MenuResponse> {
-    const roles = req.auth!.roles;
-    const isAdmin = roles.includes('admin');
-    const items = [...(await this.registry.states()).values()]
-      .filter((m) => m.installed && (m.enabled || m.comingSoon))
-      .filter(
-        (m) => isAdmin || m.audience.length === 0 || m.audience.some((r) => roles.includes(r)),
-      )
-      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
-      .map((m) => ({
-        id: m.id,
-        name: m.name,
-        route: m.route,
-        row: m.row,
-        order: m.order,
-        enabled: m.enabled && !m.comingSoon,
-        comingSoon: m.comingSoon,
-        core: m.core,
-      }));
+    const items = (await this.registry.visibleFor(req.auth!.roles)).map((m) => ({
+      id: m.id,
+      name: m.name,
+      route: m.route,
+      row: m.row,
+      order: m.order,
+      enabled: m.enabled && !m.comingSoon,
+      comingSoon: m.comingSoon,
+      core: m.core,
+    }));
     return { items };
   }
 }
