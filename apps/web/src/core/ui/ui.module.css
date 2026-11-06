@@ -1,0 +1,244 @@
+/* Briques d'interface communes aux pages de module : cartes, boutons, formulaires, tableaux (maquette, section 4). */
+.card {
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-carte);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.cardTitle {
+  margin: 0;
+  font-size: 18px;
+}
+.pill {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--fond-vert-pale);
+  color: var(--vert-barre);
+}
+.btn,
+.btnSecondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--hauteur-cible);
+  padding: 0 16px;
+  border-radius: var(--rayon-bouton);
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn {
+  border: 0;
+  background: var(--vert-principal);
+  color: var(--blanc);
+}
+.btn:hover {
+  background: var(--vert-barre);
+  color: var(--blanc);
+}
+.btnSecondary {
+  border: 1px solid var(--bordure-champ);
+  background: var(--blanc);
+  color: var(--texte);
+}
+.btnSecondary:hover {
+  background: var(--fond);
+  color: var(--texte);
+}
+.btn:disabled,
+.btnSecondary:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  background: var(--fond);
+  color: var(--texte-secondaire);
+  border: 1px solid var(--bordure);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.spread {
+  justify-content: space-between;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.muted {
+  color: var(--texte-secondaire);
+  font-size: 13px;
+}
+
+/* Formulaires */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font-weight: 600;
+  font-size: 14px;
+}
+.input {
+  min-height: var(--hauteur-cible);
+  padding: 0 12px;
+  border: 1px solid var(--bordure-champ);
+  border-radius: var(--rayon-bouton);
+  background: var(--blanc);
+  color: var(--texte);
+  font: inherit;
+  font-size: 15px;
+}
+.input[aria-invalid='true'] {
+  border-color: var(--erreur);
+}
+.hint {
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
+.fieldError {
+  font-size: 13px;
+  color: var(--erreur);
+  font-weight: 600;
+}
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.legend {
+  padding: 0;
+  margin-bottom: 8px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--hauteur-cible);
+  font-size: 14px;
+  font-weight: 600;
+}
+.check input {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.checkLight {
+  font-weight: 500;
+}
+
+/* Messages */
+.alert,
+.notice,
+.success {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--rayon-bouton);
+  font-size: 14px;
+}
+.alert {
+  border: 1px solid var(--bordure-erreur);
+  background: var(--fond-erreur);
+  color: var(--erreur);
+  font-weight: 600;
+}
+.notice {
+  border: 1px solid var(--bordure-alerte);
+  background: var(--fond-alerte);
+  color: var(--texte-alerte);
+}
+.success {
+  border: 1px solid var(--bordure-vert-pale);
+  background: var(--fond-vert-pale);
+  color: var(--vert-barre);
+}
+.secret {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--blanc);
+  border: 1px dashed var(--texte-alerte);
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-size: 15px;
+  font-weight: 700;
+  user-select: all;
+}
+
+/* Tableaux : défilement horizontal dans leur cadre sur téléphone (section 6) */
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-carte);
+  background: var(--blanc);
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.table caption {
+  text-align: left;
+  padding: 14px 16px;
+  font-weight: 600;
+  font-size: 16px;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 10px 16px;
+  border-top: 1px solid var(--bordure-ligne);
+  vertical-align: top;
+}
+.table th {
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--texte-secondaire);
+  white-space: nowrap;
+}
+.table td.nowrap {
+  white-space: nowrap;
+}
+.empty {
+  padding: 24px 16px;
+  color: var(--texte-secondaire);
+}
+
+/* Pagination */
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}

@@ -1,4 +1,5 @@
 import { fr } from '../../i18n/fr';
+import { MenuContext } from '../nav/MenuContext';
 import { ModuleRoutes } from '../nav/ModuleRoutes';
 import { useMenu } from '../nav/useMenu';
 import { Toolbar } from './Toolbar';
@@ -6,7 +7,7 @@ import { TopBar } from './TopBar';
 import s from './Layout.module.css';
 
 export function Layout() {
-  const { state, retry } = useMenu();
+  const { state, retry, reload } = useMenu();
   const items = state.status === 'ready' ? state.items : [];
   return (
     <>
@@ -26,7 +27,11 @@ export function Layout() {
               </button>
             </div>
           )}
-          {state.status === 'ready' && <ModuleRoutes items={items} />}
+          {state.status === 'ready' && (
+            <MenuContext.Provider value={{ reload }}>
+              <ModuleRoutes items={items} />
+            </MenuContext.Provider>
+          )}
         </main>
         <footer className={s.footer}>
           Ministère des Infrastructures, des Transports Terrestres et Aériens · DSSI

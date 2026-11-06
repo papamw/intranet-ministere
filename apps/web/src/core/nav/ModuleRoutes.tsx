@@ -18,7 +18,12 @@ export function ModuleRoutes({ items }: { items: NavItem[] }) {
         {items
           .filter((i) => i.enabled)
           .map((i) => (
-            <Route key={i.id} path={i.route} element={<ModulePage item={i} />} />
+            // Une page de module peut avoir ses propres sous-routes (`/admin/utilisateurs`).
+            <Route
+              key={i.id}
+              path={i.route === '/' ? '/' : `${i.route}/*`}
+              element={<ModulePage item={i} />}
+            />
           ))}
         <Route
           path="*"

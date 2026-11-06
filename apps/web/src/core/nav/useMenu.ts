@@ -13,16 +13,21 @@ export function useMenu() {
 
   useEffect(() => {
     let cancelled = false;
-    setState({ status: 'loading' });
     api
       .get<MenuResponse>('/menu')
       .then((res) => !cancelled && setState({ status: 'ready', items: res.items }))
-      .catch(() => !cancelled && setState({ status: 'error' }));
+      .catch(() => !cancelled && setState((s) => (s.status === 'ready' ? s : { status: 'error' })));
     return () => {
       cancelled = true;
     };
   }, [attempt]);
 
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  return { state, retry };
+  /** Nouvelle tentative après une erreur : repasse par l'état de chargement. */
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  }, []);
+  /** Rechargement discret : le menu affiché reste en place jusqu'à la nouvelle réponse. */
+  const reload = useCallback(() => setAttempt((n) => n + 1), []);
+  return { state, retry, reload };
 }
