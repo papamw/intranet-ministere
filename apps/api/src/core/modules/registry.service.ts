@@ -153,6 +153,16 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
     }
   }
 
+  /** Permissions déclarées par les manifestes des modules installés, avec leur module. */
+  declaredPermissions(): { permission: string; module: string }[] {
+    return this.discovered.flatMap((d) =>
+      Object.keys(d.manifest.permissions).map((permission) => ({
+        permission,
+        module: d.manifest.id,
+      })),
+    );
+  }
+
   invalidate() {
     this.loadedAt = 0;
   }

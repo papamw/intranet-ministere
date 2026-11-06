@@ -12,6 +12,7 @@ export class CoreModulesModule {
   static forRoot(discovered: DiscoveredModule[]): DynamicModule {
     return {
       module: CoreModulesModule,
+      global: true, // le registre est utilisé par l'administration du noyau
       controllers: [MenuController, ModulesAdminController],
       providers: [
         { provide: DISCOVERED_MODULES, useValue: discovered },

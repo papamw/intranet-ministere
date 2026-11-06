@@ -1,4 +1,5 @@
 import { Module, type DynamicModule } from '@nestjs/common';
+import { AdminModule } from './core/admin/admin.module.js';
 import { AccessControlModule } from './core/auth/access-control.module.js';
 import { AuditModule } from './core/audit/audit.module.js';
 import { AuthModule } from './core/auth/auth.module.js';
@@ -23,6 +24,7 @@ export class AppModule {
         AuditModule,
         AuthModule,
         CoreModulesModule.forRoot(discovered),
+        AdminModule,
         AccessControlModule,
         ...discovered.flatMap((d) => (d.nestModule ? [d.nestModule] : [])),
       ],

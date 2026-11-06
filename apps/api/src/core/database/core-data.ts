@@ -57,3 +57,6 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     'zip',
   ],
 };
+
+/** Toutes les permissions du noyau, sans doublon. */
+export const CORE_PERMISSION_NAMES = [...new Set(Object.values(CORE_PERMISSIONS).flat())].sort();
