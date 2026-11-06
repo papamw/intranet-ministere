@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ADMIN_MENU, ADMIN_PROFILE } from '../src/test/fixtures';
+import { ADMIN_DATA } from '../src/test/adminFixtures';
 
 export const GOOD_PASSWORD = 'Un-bon-mot-de-passe-12';
 
@@ -14,7 +15,15 @@ export async function mockApi(
   const state = {
     authenticated: opts.authenticated ?? true,
     mustChangePassword: opts.mustChangePassword ?? false,
+    /** Modules désactivés par l'administrateur pendant le test. */
+    disabled: new Set<string>(),
   };
+  const menu = () => ADMIN_MENU.filter((i) => !state.disabled.has(i.id));
+  const modules = () =>
+    ADMIN_DATA.modules.map((m) => ({
+      ...m,
+      enabled: m.comingSoon ? false : !state.disabled.has(m.id),
+    }));
   const profile = () => ({ ...ADMIN_PROFILE, mustChangePassword: state.mustChangePassword });
   const json = (status: number, body: unknown) => ({
     status,
@@ -25,6 +34,19 @@ export async function mockApi(
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     const key = `${route.request().method()} ${pathname.replace(/^\/api/, '')}`;
+    const moduleMatch = /^PATCH \/admin\/modules\/([a-z-]+)$/.exec(key);
+    if (moduleMatch) {
+      const id = moduleMatch[1]!;
+      const { enabled } = route.request().postDataJSON() as { enabled?: boolean };
+      if (enabled === false) state.disabled.add(id);
+      if (enabled === true) state.disabled.delete(id);
+      return route.fulfill(
+        json(
+          200,
+          modules().find((m) => m.id === id),
+        ),
+      );
+    }
     switch (key) {
       case 'GET /auth/me':
         return route.fulfill(
@@ -49,8 +71,40 @@ export async function mockApi(
         return route.fulfill({ status: 204 });
       case 'GET /menu':
         return state.authenticated
-          ? route.fulfill(json(200, { items: ADMIN_MENU }))
+          ? route.fulfill(json(200, { items: menu() }))
           : route.fulfill(json(401, { message: 'Connexion requise.' }));
+      case 'GET /admin/modules':
+        return route.fulfill(json(200, { items: modules() }));
+      case 'GET /admin/roles':
+        return route.fulfill(json(200, { items: ADMIN_DATA.roles }));
+      case 'GET /admin/permissions':
+        return route.fulfill(json(200, { items: ADMIN_DATA.permissions }));
+      case 'GET /admin/departments':
+        return route.fulfill(json(200, { items: ADMIN_DATA.departments }));
+      case 'GET /admin/users':
+        return route.fulfill(
+          json(200, {
+            items: ADMIN_DATA.users,
+            total: ADMIN_DATA.users.length,
+            page: 1,
+            pageSize: 25,
+          }),
+        );
+      case 'POST /admin/users':
+        return route.fulfill(
+          json(201, { user: ADMIN_DATA.users[0], provisionalPassword: 'Provisoire-e2e-2026' }),
+        );
+      case 'GET /admin/audit':
+        return route.fulfill(
+          json(200, {
+            items: ADMIN_DATA.audit,
+            total: ADMIN_DATA.audit.length,
+            page: 1,
+            pageSize: 25,
+          }),
+        );
+      case 'GET /admin/audit/actions':
+        return route.fulfill(json(200, { items: ['auth.login', 'user.created'] }));
       default:
         return route.fulfill(json(404, { message: `Route non simulée : ${key}` }));
     }

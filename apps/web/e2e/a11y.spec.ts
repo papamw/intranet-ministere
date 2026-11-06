@@ -71,3 +71,44 @@ test('@a11y axe-core sans erreur : menu de l’utilisateur ouvert', async ({ pag
     .analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 });
+
+for (const [name, path] of [
+  ['modules', '/admin'],
+  ['utilisateurs', '/admin/utilisateurs'],
+  ['rôles', '/admin/roles'],
+  ['journal', '/admin/journal'],
+] as const) {
+  test(`@a11y axe-core sans erreur : administration, ${name}`, async ({ page }) => {
+    await mockApi(page);
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText('Chargement…')).toHaveCount(0);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+  });
+}
+
+test('@a11y axe-core sans erreur : formulaire utilisateur et configuration de module ouverts', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/admin/utilisateurs');
+  await page.getByRole('button', { name: 'Modifier Awa Diop' }).click();
+  await expect(
+    page.getByRole('heading', { level: 2, name: /Modifier l’utilisateur/ }),
+  ).toBeVisible();
+  let results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Configurer Outils informatiques' }).click();
+  await expect(page.getByRole('group', { name: /Rôles destinataires/ })).toBeVisible();
+  results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});

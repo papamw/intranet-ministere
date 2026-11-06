@@ -69,7 +69,7 @@ test.describe('gabarit — ordinateur', () => {
       ['Partage de données', 'Partage de données'],
       ['Outils informatiques', 'Outils informatiques'],
       ['Applications DSSI', 'Applications DSSI'],
-      ['Administration', 'Administration'],
+      ['Administration', 'Administration des modules'],
       ['Accueil', 'Accueil'],
     ] as const) {
       await page.getByRole('link', { name, exact: true }).click();
