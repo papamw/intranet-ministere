@@ -56,7 +56,9 @@ Les modules, eux, s'inscrivent au démarrage depuis leur manifeste (pas de seed)
 
 ## Ajoutée en phase 2
 
-`notifications` (migration `notifications`), voir `docs/jobs-notifications.md`.
+`notifications` (migration `notifications`), voir `docs/jobs-notifications.md` ; `categories` (migration `categories`, table partagée : `kind`, `name`, `sort_order`, `numbered`).
+
+Tables du module Actualités (migration `news_module`) : `news_posts`, `news_counters`, `news_events` — voir `docs/news-api.md`.
 
 ## Tables à venir avec leur module
 
