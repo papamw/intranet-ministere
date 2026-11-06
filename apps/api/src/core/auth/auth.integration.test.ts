@@ -82,7 +82,7 @@ describe.skipIf(!url)('authentification (EF-01, EF-02, ES-01 à ES-03)', () => {
     prisma = createPrismaClient(url);
     await seedCore(prisma);
     const mod = await Test.createTestingModule({
-      imports: [AppModule],
+      imports: [AppModule.forRoot([])],
       controllers: [ProbeController],
     }).compile();
     app = mod.createNestApplication();
@@ -117,16 +117,18 @@ describe.skipIf(!url)('authentification (EF-01, EF-02, ES-01 à ES-03)', () => {
     });
 
     it('renvoie le profil (EF-07) sans jamais exposer le mot de passe', async () => {
-      const user = await createUser({ roles: ['agent', 'editor'] });
+      const user = await createUser({ roles: ['agent'] });
       const { res } = await loginAgent(user.employeeNumber);
       expect(res.body).toMatchObject({
         id: user.id,
         firstName: 'Awa',
         lastName: 'DIOP',
-        roles: ['agent', 'editor'],
-        permissions: [],
+        roles: ['agent'],
         mustChangePassword: false,
       });
+      // L'agent n'a aucune permission du noyau ; celles des modules dépendent des modules installés.
+      expect(res.body.permissions).toEqual(expect.any(Array));
+      expect(res.body.permissions.filter((p: string) => p.startsWith('core.'))).toEqual([]);
       expect(res.body.csrfToken).toMatch(/^[0-9a-f]{64}$/);
       expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|argon2/);
     });
