@@ -21,6 +21,7 @@ USER node
 # --- API de production
 FROM deps AS api-build
 COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npm run build -w @intranet/api
 

@@ -1,15 +1,20 @@
 /** Rangée d'onglets : modules principaux (bas) ou complémentaires (haut). */
-export type TabRow = 'principale' | 'complementaire';
+export type TabRow = 'main' | 'complementary';
 
-/**
- * Manifeste d'un module (cahier des charges, section 3).
- * Version de départ : sera complétée en phase 1 (droits, version minimale du noyau, etc.).
- */
-export interface ModuleManifest {
+/** Entrée du menu renvoyée par `GET /api/menu` (EF-03). */
+export interface MenuItem {
   id: string;
   name: string;
-  version: string;
   route: string;
   row: TabRow;
   order: number;
+  /** Faux pour un module « bientôt disponible » : affiché mais non navigable. */
+  enabled: boolean;
+  comingSoon: boolean;
+  /** Module du noyau (Accueil, Administration). */
+  core: boolean;
+}
+
+export interface MenuResponse {
+  items: MenuItem[];
 }
