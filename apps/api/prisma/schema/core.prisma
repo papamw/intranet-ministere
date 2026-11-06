@@ -2,17 +2,6 @@
 // Noms en anglais, tables en snake_case, identifiants UUID, horodatages created_at / updated_at.
 // Les tables des modules arrivent avec leur module, préfixées du nom du module.
 
-generator client {
-  provider            = "prisma-client"
-  output              = "../src/generated/prisma"
-  moduleFormat        = "esm"
-  importFileExtension = "js"
-}
-
-datasource db {
-  provider = "postgresql"
-}
-
 // ---------------------------------------------------------------- Organisation
 
 /// Direction du ministère (EF-30 : l'espace documentaire de chaque direction s'y rattache plus tard).
