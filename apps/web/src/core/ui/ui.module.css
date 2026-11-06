@@ -242,3 +242,13 @@
   gap: 12px;
   justify-content: space-between;
 }
+
+/* Texte réservé aux lecteurs d'écran */
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

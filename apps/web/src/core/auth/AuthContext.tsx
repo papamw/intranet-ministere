@@ -107,3 +107,9 @@ export function useProfile(): Profile {
   if (state.status !== 'authenticated') throw new Error('useProfile exige une session ouverte.');
   return state.profile;
 }
+
+/** Vrai si l'utilisateur détient la permission. Sert à choisir ce qu'on affiche ; le serveur vérifie toujours (ES-03). */
+export function useCan(permission: string): boolean {
+  const { state } = useAuth();
+  return state.status === 'authenticated' && state.profile.permissions.includes(permission);
+}

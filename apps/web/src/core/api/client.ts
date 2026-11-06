@@ -80,4 +80,6 @@ export const api = {
     request<T>('PATCH', path, body, options),
   put: <T>(path: string, body: unknown, options?: RequestOptions) =>
     request<T>('PUT', path, body, options),
+  delete: (path: string, options?: RequestOptions) =>
+    request<void>('DELETE', path, undefined, options),
 };

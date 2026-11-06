@@ -1,9 +1,10 @@
 import s from './Toolbar.module.css';
+import { NotificationBell } from '../notifications/NotificationBell';
 import { UserMenu } from './UserMenu';
 
 /**
  * Barre blanche : recherche globale, cloche de notifications, profil.
- * La recherche (EF-04) et les notifications (EF-05) arrivent dans les phases suivantes.
+ * La recherche (EF-04) arrive en phase 5.
  */
 export function Toolbar() {
   return (
@@ -29,21 +30,7 @@ export function Toolbar() {
           placeholder="Rechercher un document, un outil, une actualité…"
         />
       </form>
-      <button type="button" className={s.bell} aria-label="Notifications">
-        <svg
-          width="20"
-          height="20"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />
-        </svg>
-      </button>
+      <NotificationBell />
       <UserMenu />
     </div>
   );
