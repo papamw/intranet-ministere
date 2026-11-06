@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { AuthProvider } from './core/auth/AuthContext';
 import { setCsrfToken, setUnauthorizedHandler } from './core/api/client';
-import { ADMIN_MENU, ADMIN_PROFILE } from './test/fixtures';
+import { ADMIN_MENU, ADMIN_PROFILE, EMPTY_NOTIFICATIONS, HOME_DATA } from './test/fixtures';
 import { mockApi, type MockHandler } from './test/mockApi';
 
 const ok =
@@ -78,6 +78,8 @@ describe('connexion — réponses du serveur', () => {
       'GET /auth/me': unauthorized,
       'POST /auth/login': ok(ADMIN_PROFILE),
       'GET /menu': ok({ items: ADMIN_MENU }),
+      'GET /home': ok(HOME_DATA),
+      'GET /notifications': ok(EMPTY_NOTIFICATIONS),
     });
     const user = userEvent.setup();
     renderApp();
@@ -85,7 +87,9 @@ describe('connexion — réponses du serveur', () => {
     await user.type(screen.getByLabelText('Mot de passe'), 'Un-bon-mot-de-passe-12');
     await user.click(screen.getByRole('button', { name: 'Se connecter' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Bonjour, Awa' }),
+    ).toBeInTheDocument();
     expect(calls.find((c) => c.path === '/auth/login')!.body).toEqual({
       identifier: 'A-001',
       password: 'Un-bon-mot-de-passe-12',
@@ -114,6 +118,8 @@ describe('session ouverte', () => {
     mockApi({
       'GET /auth/me': ok(ADMIN_PROFILE),
       'GET /menu': ok({ items: ADMIN_MENU }),
+      'GET /home': ok(HOME_DATA),
+      'GET /notifications': ok(EMPTY_NOTIFICATIONS),
       ...extra,
     });
 
@@ -179,12 +185,16 @@ describe('session ouverte', () => {
       'GET /auth/me': ok(ADMIN_PROFILE),
       'GET /menu': () =>
         ++attempts === 1 ? { status: 500, body: {} } : { body: { items: ADMIN_MENU } },
+      'GET /home': ok(HOME_DATA),
+      'GET /notifications': ok(EMPTY_NOTIFICATIONS),
     });
     const user = userEvent.setup();
     renderApp();
     expect(await screen.findByRole('alert')).toHaveTextContent('Le menu n’a pas pu être chargé.');
     await user.click(screen.getByRole('button', { name: 'Réessayer' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Bonjour, Awa' }),
+    ).toBeInTheDocument();
   });
 });
 
@@ -232,6 +242,8 @@ describe('mot de passe provisoire (EF-02)', () => {
         return { status: 204 };
       },
       'GET /menu': ok({ items: ADMIN_MENU }),
+      'GET /home': ok(HOME_DATA),
+      'GET /notifications': ok(EMPTY_NOTIFICATIONS),
     });
     const user = userEvent.setup();
     renderApp();
@@ -242,7 +254,9 @@ describe('mot de passe provisoire (EF-02)', () => {
       'Nouveau-mot-de-passe-34',
     );
     await user.click(screen.getByRole('button', { name: 'Enregistrer le mot de passe' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Accueil' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Bonjour, Awa' }),
+    ).toBeInTheDocument();
     expect(calls.find((c) => c.path === '/auth/change-password')!.body).toEqual({
       currentPassword: 'provisoire',
       newPassword: 'Nouveau-mot-de-passe-34',
