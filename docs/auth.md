@@ -1,0 +1,73 @@
+# Authentification et autorisation (phase 1)
+
+Exigences couvertes : EF-01, EF-02, EF-07, ES-01, ES-02, ES-03, ES-09 (décisions AD-06 et AD-07).
+Code : `apps/api/src/core/auth/`. Tests : `auth.integration.test.ts` (26 cas, sur PostgreSQL).
+
+## Routes
+
+| Route                          | Accès               | Rôle                                                                    |
+| ------------------------------ | ------------------- | ----------------------------------------------------------------------- |
+| `POST /api/auth/login`         | public              | `{ identifier, password }` → profil + jeton CSRF, cookie de session     |
+| `POST /api/auth/logout`        | session + CSRF      | ferme la session, efface le cookie (204)                                |
+| `GET /api/auth/me`             | session             | profil (EF-07), rôles, permissions, jeton CSRF                          |
+| `POST /api/auth/change-password` | session + CSRF    | `{ currentPassword, newPassword }` (204)                                |
+| `GET /api/health`              | public              | contrôle de santé                                                       |
+
+L'identifiant est le matricule ou le courriel (casse ignorée). Toute autre route exige une session : le garde est
+global, une route publique doit être marquée `@Public()` (ES-03).
+
+## Mots de passe (ES-01)
+
+- Hachés en **argon2id** (19 Mio, 2 itérations) ; 12 caractères minimum, 128 maximum.
+- **Blocage 15 minutes après 5 échecs en 15 minutes** ; les échecs sont comptés dans le journal d'audit, donc la
+  fenêtre est exacte. Un mauvais « mot de passe actuel » au changement compte aussi comme un échec.
+- Même réponse (401) pour identifiant inconnu, mauvais mot de passe, compte bloqué ou désactivé, avec un temps de
+  calcul équivalent (pas d'énumération de comptes). L'identifiant saisi n'est jamais journalisé.
+
+## Sessions (EF-01, ES-02, AD-07)
+
+- Cookie `intranet_sid` : `HttpOnly`, `SameSite=Lax`, `Secure` (voir ci-dessous), cookie de session.
+- Le jeton (32 octets aléatoires) n'est jamais stocké : la base ne garde que son SHA-256.
+- Expiration après **30 minutes d'inactivité** (paramètre `session.idle_minutes`) et au plus **12 heures** au total
+  (`SESSION_MAX_HOURS`). Un compte désactivé perd ses sessions à la requête suivante.
+- Régénération à chaque connexion ; un changement de mot de passe ferme les autres sessions.
+
+## CSRF (ES-02)
+
+Toute requête qui modifie des données (hors `GET`/`HEAD`/`OPTIONS`) :
+
+1. si `Origin` est présent, il doit correspondre à l'hôte (ou à `ALLOWED_ORIGINS`) ;
+2. si l'utilisateur est connecté, l'en-tête `X-CSRF-Token` doit contenir le jeton renvoyé par `login` / `me`
+   (HMAC de la session avec `SESSION_SECRET`).
+
+## Mot de passe provisoire (EF-02)
+
+Un compte créé avec `mustChangePassword` ne peut appeler que `me`, `logout` et `change-password` ; le reste répond
+`403` avec `code: "PASSWORD_CHANGE_REQUIRED"`. La réinitialisation par l'administrateur s'ajoutera avec la gestion
+des utilisateurs (EF-62).
+
+## Droits (AD-06)
+
+`@RequirePermission('<module>.<action>')` sur un contrôleur ou une route ; les permissions d'un utilisateur sont
+l'union de celles de ses rôles (table `role_permissions`). Vérification côté serveur uniquement.
+
+## Journal d'audit
+
+Actions écrites : `auth.login`, `auth.login_failed`, `auth.login_blocked`, `auth.account_locked`, `auth.logout`,
+`auth.password_changed`, `user.created`. `AuditService` retire tout champ dont le nom évoque un mot de passe, un jeton,
+un secret ou un hachage avant l'écriture (ES-09).
+
+## Configuration
+
+| Variable          | Rôle                                                                             | Défaut                    |
+| ----------------- | -------------------------------------------------------------------------------- | ------------------------- |
+| `SESSION_SECRET`  | clé de signature des jetons CSRF, 32 caractères minimum (obligatoire en production) | valeur de dev hors production |
+| `COOKIE_SECURE`   | cookie `Secure` (exige HTTPS)                                                    | `true` en production      |
+| `SESSION_MAX_HOURS` | durée absolue maximale d'une session                                           | `12`                      |
+| `ALLOWED_ORIGINS` | origines supplémentaires autorisées, séparées par des virgules                   | aucune                    |
+
+## Reste à faire
+
+- Gestion des utilisateurs, réinitialisation par l'administrateur, import CSV (EF-62) ; gestion des rôles (EF-63).
+- Limitation de débit par IP (ES-08, phase 6) ; purge des sessions expirées (tâche de fond).
+- Interface de connexion et de changement de mot de passe (page web), puis `GET /api/menu`.

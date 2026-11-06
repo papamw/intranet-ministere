@@ -4,6 +4,7 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 
 - `docs/cahier-des-charges.md` : cahier des charges complet (exigences, plan en 8 phases, recette).
 - `docs/maquette/` : maquette de référence (voir `LISEZMOI.md` dans ce dossier).
+- `docs/auth.md` : authentification, sessions, CSRF, droits.
 - `docs/data-model.md` : modèle de données du noyau.
 - `docs/architecture.md` : décisions d'architecture (AD-01 à AD-10).
 - `docs/phase-0.md` : bilan de la phase 0 et reste à faire.
