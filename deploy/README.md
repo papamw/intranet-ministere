@@ -21,9 +21,25 @@ docker compose -f deploy/docker-compose.dev.yml up
 ## Installation (préproduction, production)
 
 ```bash
-cp .env.example .env        # puis remplacer les mots de passe
+cp .env.example .env        # puis remplacer les mots de passe et SESSION_SECRET (openssl rand -base64 48)
 docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
 ```
+
+Les migrations et les données de référence sont appliquées automatiquement (service `migrate`).
+Le cookie de session est `Secure` : il exige HTTPS. Pour un essai en HTTP seulement avant la mise en place de TLS
+(phase 6), mettre `COOKIE_SECURE=false` dans `.env`.
+
+### Premier administrateur
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file .env run --rm migrate \
+  npx tsx scripts/create-admin.ts <matricule> <courriel> <prénom> <nom> [code-direction]
+```
+
+Le mot de passe provisoire est affiché une seule fois (ou fourni par `ADMIN_PASSWORD`) ; l'administrateur doit le
+changer à sa première connexion. Détails : `docs/auth.md`.
+
+### Accès
 
 - Interface : `http://<serveur>:8080` (port réglable par `HTTP_PORT`).
 - Seul Nginx est exposé. La base et l'API ne sont joignables que sur le réseau interne de Docker.
