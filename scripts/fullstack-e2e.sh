@@ -7,7 +7,16 @@ cd "$(dirname "$0")/.."
 PROJECT=intranet-fullstack
 PORT="${FULLSTACK_PORT:-18080}"
 ENV_FILE="$(mktemp)"
-trap 'docker compose -f deploy/docker-compose.yml --env-file "$ENV_FILE" -p "$PROJECT" down -v >/dev/null 2>&1 || true; rm -f "$ENV_FILE"' EXIT
+cleanup() {
+  status=$?
+  if [ "$status" -ne 0 ]; then
+    echo "--- Échec (code $status) : journaux des conteneurs ---"
+    docker compose -f deploy/docker-compose.yml --env-file "$ENV_FILE" -p "$PROJECT" logs --no-color --tail 60 migrate api db 2>&1 || true
+  fi
+  docker compose -f deploy/docker-compose.yml --env-file "$ENV_FILE" -p "$PROJECT" down -v >/dev/null 2>&1 || true
+  rm -f "$ENV_FILE"
+}
+trap cleanup EXIT
 
 cat > "$ENV_FILE" <<ENV
 POSTGRES_USER=intranet

@@ -29,7 +29,8 @@ RUN npm run build -w @intranet/api
 FROM deps AS migrate
 COPY tsconfig.base.json ./
 COPY apps/api apps/api
-RUN chown -R node:node /app
+# Le client Prisma est généré ici : le dossier généré est ignoré par git et par Docker.
+RUN npm run generate -w @intranet/api && chown -R node:node /app
 USER node
 WORKDIR /app/apps/api
 CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
