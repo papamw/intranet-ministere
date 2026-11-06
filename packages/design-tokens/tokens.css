@@ -31,6 +31,10 @@
   --or-texte: #6b5410;
   --fond-document: #f1efe4;
   --bordure-sur-vert: rgb(255 255 255 / 0.4);
+  --ombre-menu: 0 6px 20px rgb(0 0 0 / 0.12);
+  --erreur: #9b1c1c;
+  --fond-erreur: #fdecec;
+  --bordure-erreur: #e8a4a4;
 
   /* Focus visible (EA-01) : contour de 3 px, sur fond clair puis sur fond sombre */
   --focus-sur-clair: var(--vert-barre);
