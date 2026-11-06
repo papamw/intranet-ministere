@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
  * Parcours réel : interface + API + PostgreSQL. Variables : FULLSTACK_URL, FULLSTACK_ID (matricule de
@@ -43,7 +43,7 @@ test('le mot de passe provisoire doit être changé avant d’accéder à l’in
   await page.getByLabel('Nouveau mot de passe', { exact: true }).fill(FINAL);
   await page.getByLabel('Confirmer le nouveau mot de passe').fill(FINAL);
   await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 });
 
 test('le menu vient de l’API : 6 onglets en bas, 5 emplacements « bientôt disponible » en haut', async ({
@@ -51,7 +51,7 @@ test('le menu vient de l’API : 6 onglets en bas, 5 emplacements « bientôt di
 }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 
   const bottom = page.getByTestId('row-bottom').getByRole('link');
   await expect(bottom).toHaveText([
@@ -66,7 +66,7 @@ test('le menu vient de l’API : 6 onglets en bas, 5 emplacements « bientôt di
   await expect(top).toHaveCount(5);
   await expect(page.getByRole('button', { name: /Administrateur · DSSI/ })).toBeVisible();
 
-  await page.getByRole('link', { name: 'Outils informatiques' }).click();
+  await page.getByTestId('row-bottom').getByRole('link', { name: 'Outils informatiques' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Outils informatiques');
 });
 
@@ -75,7 +75,9 @@ test('désactiver un module le retire du menu sans redémarrage, et le réactive
 }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);
-  await expect(page.getByRole('link', { name: 'Outils informatiques' })).toBeVisible();
+  await expect(
+    page.getByTestId('row-bottom').getByRole('link', { name: 'Outils informatiques' }),
+  ).toBeVisible();
 
   const profile = await (await page.request.get('/api/auth/me')).json();
   const patch = (enabled: boolean) =>
@@ -86,7 +88,9 @@ test('désactiver un module le retire du menu sans redémarrage, et le réactive
 
   expect((await patch(false)).status()).toBe(200);
   await page.reload();
-  await expect(page.getByRole('link', { name: 'Outils informatiques' })).toHaveCount(0);
+  await expect(
+    page.getByTestId('row-bottom').getByRole('link', { name: 'Outils informatiques' }),
+  ).toHaveCount(0);
   await page.goto('/outils');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page introuvable');
 
@@ -100,7 +104,7 @@ test('administration : désactiver un module depuis l’interface retire son ong
 }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);
-  await page.getByRole('link', { name: 'Administration' }).click();
+  await page.getByTestId('row-bottom').getByRole('link', { name: 'Administration' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Administration des modules');
 
   const tab = page.getByTestId('row-bottom').getByRole('link', { name: 'Applications DSSI' });
@@ -130,7 +134,7 @@ test('administration : créer un utilisateur depuis l’interface ; il doit chan
 }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
   await page.goto('/admin/utilisateurs');
   const matricule = `F-${Date.now()}`;
   await page.getByRole('button', { name: 'Nouvel utilisateur' }).click();
@@ -171,7 +175,7 @@ test('administration : créer un utilisateur depuis l’interface ; il doit chan
   await agent.getByLabel('Nouveau mot de passe', { exact: true }).fill(personal);
   await agent.getByLabel('Confirmer le nouveau mot de passe').fill(personal);
   await agent.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
-  await expect(agent.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+  await expect(agent.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
   await expect(agent.getByTestId('row-bottom').getByRole('link')).toHaveText([
     'Accueil',
     'Actualités et annonces',
@@ -202,12 +206,177 @@ test('administration : le journal d’audit montre les actions, sans mot de pass
 }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
   await page.goto('/admin/journal');
   const table = page.getByRole('table', { name: 'Entrées du journal d’audit' });
   await expect(table.getByText('Utilisateur créé').first()).toBeVisible();
   await expect(table.getByText('Module désactivé').first()).toBeVisible();
   expect(await page.content()).not.toContain(FINAL);
+});
+
+/** Crée un compte par l'API d'administration, puis ouvre une session dans un navigateur séparé (changement du mot de passe provisoire compris). */
+async function openSession(admin: Page, browser: Browser, who: { roles: string[]; first: string }) {
+  const profile = await (await admin.request.get('/api/auth/me')).json();
+  const tag = `${who.first.slice(0, 1)}${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`;
+  const created = await admin.request.post('/api/admin/users', {
+    data: {
+      employeeNumber: tag,
+      firstName: who.first,
+      lastName: 'TEST',
+      email: `${tag.toLowerCase()}@example.test`,
+      roles: who.roles,
+    },
+    headers: { 'X-CSRF-Token': profile.csrfToken },
+  });
+  expect(created.status()).toBe(201);
+  const { provisionalPassword } = await created.json();
+
+  const context = await browser.newContext({
+    baseURL: process.env.FULLSTACK_URL ?? 'http://localhost:8080',
+  });
+  const page = await context.newPage();
+  const csp: string[] = [];
+  page.on('console', (m) => {
+    if (/content security policy/i.test(m.text())) csp.push(m.text());
+  });
+  const final = `Perso-${who.first}-2026-ok`;
+  await page.goto('/connexion');
+  await page.getByLabel('Matricule ou courriel').fill(tag);
+  await page.getByLabel('Mot de passe').fill(provisionalPassword);
+  await page.getByRole('button', { name: 'Se connecter' }).click();
+  await page.getByLabel('Mot de passe actuel').fill(provisionalPassword);
+  await page.getByLabel('Nouveau mot de passe', { exact: true }).fill(final);
+  await page.getByLabel('Confirmer le nouveau mot de passe').fill(final);
+  await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Bonjour, ${who.first}`);
+  return { page, context, csp };
+}
+
+test('phase 2 — un éditeur publie une annonce : elle apparaît à l’accueil des agents, avec notification', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+
+  const writer = await openSession(page, browser, {
+    roles: ['agent', 'editor'],
+    first: 'Rédacteur',
+  });
+  const reviewer = await openSession(page, browser, {
+    roles: ['agent', 'editor'],
+    first: 'Validateur',
+  });
+  const reader = await openSession(page, browser, { roles: ['agent'], first: 'Lecteur' });
+  const title = `Maintenance de la messagerie ${Date.now()}`;
+
+  // 1. Le rédacteur écrit avec le vrai éditeur (politique de sécurité de Nginx comprise) et soumet à validation.
+  await writer.page.getByRole('link', { name: 'Publier une actualité' }).click();
+  await writer.page.getByLabel('Titre', { exact: true }).fill(title);
+  await writer.page.getByLabel('Catégorie').selectOption({ label: 'Informatique' });
+  const editor = writer.page.getByRole('textbox', { name: 'Texte de la publication' });
+  await editor.click();
+  await writer.page.getByRole('button', { name: 'Gras' }).click();
+  await expect(editor).toBeFocused();
+  await writer.page.keyboard.type('Indisponibilité vendredi soir');
+  await writer.page
+    .getByRole('button', { name: 'Enregistrer et soumettre pour validation' })
+    .click();
+  await expect(writer.page.getByText('Publication soumise à validation.')).toBeVisible();
+  await expect(writer.page.getByRole('heading', { level: 1 })).toHaveText(title);
+  const postUrl = writer.page.url();
+  const postId = postUrl.split('/').pop()!;
+
+  // 2. Quatre yeux : le rédacteur ne peut pas valider sa propre publication (interface et serveur).
+  await expect(writer.page.getByRole('button', { name: 'Publier', exact: true })).toHaveCount(0);
+  const wProfile = await (await writer.page.request.get('/api/auth/me')).json();
+  const own = await writer.page.request.post(`/api/news/${postId}/publish`, {
+    data: {},
+    headers: { 'X-CSRF-Token': wProfile.csrfToken },
+  });
+  expect(own.status()).toBe(403);
+
+  // 3. L'autre éditeur est notifié, ouvre la notification, publie et met à la une.
+  await expect(async () => {
+    await reviewer.page.reload();
+    await expect(
+      reviewer.page.getByRole('button', { name: /Notifications, \d+ non lue/ }),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await reviewer.page.getByRole('button', { name: /Notifications, \d+ non lue/ }).click();
+  await reviewer.page
+    .getByRole('button', { name: new RegExp(title) })
+    .first()
+    .click();
+  await expect(reviewer.page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await reviewer.page.getByRole('button', { name: 'Publier', exact: true }).click();
+  await reviewer.page.getByRole('checkbox', { name: 'Mettre à la une' }).check();
+  await reviewer.page.getByRole('button', { name: 'Confirmer la publication' }).click();
+  await expect(reviewer.page.getByText('Publication validée.')).toBeVisible();
+
+  // 4. L'agent la voit à l'accueil (à la une, actualités récentes) et reçoit une notification.
+  await expect(async () => {
+    await reader.page.reload();
+    await expect(
+      reader.page.getByRole('button', { name: /Notifications, \d+ non lue/ }),
+    ).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  await expect(reader.page.getByText('À LA UNE')).toBeVisible();
+  await expect(reader.page.getByRole('region', { name: title })).toBeVisible();
+  await expect(
+    reader.page
+      .getByRole('region', { name: 'Actualités récentes' })
+      .getByRole('link', { name: new RegExp(title) }),
+  ).toBeVisible();
+
+  await reader.page.getByRole('button', { name: /Notifications, \d+ non lue/ }).click();
+  await reader.page
+    .getByRole('button', { name: new RegExp(`Nouvelle annonce : « ${title}`) })
+    .click();
+  await expect(reader.page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await expect(reader.page.getByText('Indisponibilité vendredi soir')).toBeVisible();
+  await expect(
+    reader.page.locator('strong', { hasText: 'Indisponibilité vendredi soir' }),
+  ).toBeVisible();
+  await expect(reader.page.getByRole('button', { name: 'Notifications' })).toBeVisible(); // lue : plus de badge
+  await expect(reader.page.getByRole('button', { name: 'Publier', exact: true })).toHaveCount(0); // un agent ne modifie rien
+  // Le rédacteur n'est notifié qu'une fois de la publication ; l'éditeur qui publie ne l'est pas.
+  const notified = async (p: Page) =>
+    (await (await p.request.get('/api/notifications?pageSize=50')).json()).items.filter(
+      (n: { content: string }) => n.content.includes(title),
+    );
+  expect(
+    (await notified(reviewer.page)).filter((n: { type: string }) => n.type === 'news.published'),
+  ).toHaveLength(0);
+  await expect
+    .poll(
+      async () =>
+        (await notified(writer.page)).filter((n: { type: string }) => n.type === 'news.published')
+          .length,
+    )
+    .toBe(1);
+
+  // 5. Désactiver le module Actualités retire ses blocs de l'accueil, sans redémarrage ; le réactiver les ramène.
+  const aProfile = await (await page.request.get('/api/auth/me')).json();
+  const toggle = (enabled: boolean) =>
+    page.request.patch('/api/admin/modules/news', {
+      data: { enabled },
+      headers: { 'X-CSRF-Token': aProfile.csrfToken },
+    });
+  expect((await toggle(false)).status()).toBe(200);
+  await reader.page.goto('/');
+  await expect(reader.page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  await expect(reader.page.getByText('À LA UNE')).toHaveCount(0);
+  await expect(reader.page.getByRole('region', { name: 'Actualités récentes' })).toHaveCount(0);
+  expect((await toggle(true)).status()).toBe(200);
+  await reader.page.reload();
+  await expect(reader.page.getByRole('region', { name: 'Actualités récentes' })).toBeVisible();
+
+  // Aucune violation de la politique de sécurité du contenu pendant tout le parcours (éditeur compris).
+  expect([...writer.csp, ...reviewer.csp, ...reader.csp]).toEqual([]);
+  await Promise.all([writer.context.close(), reviewer.context.close(), reader.context.close()]);
 });
 
 test('la déconnexion ferme la session côté serveur', async ({ page }) => {
