@@ -21,8 +21,19 @@ USER node
 # --- API de production
 FROM deps AS api-build
 COPY tsconfig.base.json ./
+COPY packages/shared packages/shared
 COPY apps/api apps/api
 RUN npm run build -w @intranet/api
+
+# --- Migrations et données de référence : tâche ponctuelle lancée avant l'API
+FROM deps AS migrate
+COPY tsconfig.base.json ./
+COPY apps/api apps/api
+# Le client Prisma est généré ici : le dossier généré est ignoré par git et par Docker.
+RUN npm run generate -w @intranet/api && chown -R node:node /app
+USER node
+WORKDIR /app/apps/api
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
 
 FROM base AS api
 ENV NODE_ENV=production

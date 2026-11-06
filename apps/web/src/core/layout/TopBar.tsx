@@ -1,16 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import logoUrl from '@intranet/design-tokens/logo.svg';
-import { NAV_ITEMS, itemsOfRow, type NavItem } from '../nav/navItems';
+import { itemsOfRow, type NavItem } from '../nav/navItems';
+import { fr } from '../../i18n/fr';
 import { topRowOffset } from '../nav/brickOffset';
 import s from './TopBar.module.css';
 
 function Tab({ item }: { item: NavItem }) {
   if (!item.enabled) {
     return (
-      <span className={s.tab} aria-disabled="true" title="Bientôt disponible">
+      <span className={s.tab} aria-disabled="true" title={fr.nav.comingSoon}>
         {item.name}
-        <span className={s.vh}> (bientôt disponible)</span>
+        <span className={s.vh}> ({fr.nav.comingSoon})</span>
       </span>
     );
   }
@@ -26,7 +27,7 @@ function MobileLink({ item }: { item: NavItem }) {
     return (
       <span className={s.mlink} aria-disabled="true">
         {item.name}
-        <span className={s.vh}> (bientôt disponible)</span>
+        <span className={s.vh}> ({fr.nav.comingSoon})</span>
       </span>
     );
   }
@@ -37,16 +38,14 @@ function MobileLink({ item }: { item: NavItem }) {
   );
 }
 
-export function TopBar({ items = NAV_ITEMS }: { items?: NavItem[] }) {
+export function TopBar({ items }: { items: NavItem[] }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const panelId = useId();
   const burgerRef = useRef<HTMLButtonElement>(null);
   const location = useLocation();
 
-  const principales = itemsOfRow(items, 'principale');
-  const complementaires = itemsOfRow(items, 'complementaire');
-  const navPrincipale = principales.filter((i) => i.group !== 'administration');
-  const navAdmin = principales.filter((i) => i.group === 'administration');
+  const principales = itemsOfRow(items, 'main');
+  const complementaires = itemsOfRow(items, 'complementary');
   const offset = topRowOffset(principales.length, complementaires.length);
 
   // Le menu se ferme quand on change de page.
@@ -125,17 +124,10 @@ export function TopBar({ items = NAV_ITEMS }: { items?: NavItem[] }) {
       <div className={s.tabs} data-testid="tabs">
         <div className={s.bottomRow} data-testid="row-bottom">
           <nav className={s.nav} aria-label="Navigation principale">
-            {navPrincipale.map((i) => (
+            {principales.map((i) => (
               <Tab key={i.id} item={i} />
             ))}
           </nav>
-          {navAdmin.length > 0 && (
-            <nav className={s.nav} aria-label="Administration">
-              {navAdmin.map((i) => (
-                <Tab key={i.id} item={i} />
-              ))}
-            </nav>
-          )}
         </div>
         {complementaires.length > 0 && (
           <div

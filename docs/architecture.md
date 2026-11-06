@@ -16,7 +16,7 @@ Correspondance : `utilisateurs`→`users`, `directions`→`departments`, `roles`
 
 Un seul schéma PostgreSQL. Les tables d'un module portent son préfixe (`assistant_*`, `news_*`…), celles du noyau n'en ont pas. Chaque module a ses migrations ; la désactivation conserve les données. Un seul schéma garde Prisma simple.
 
-## AD-04 — Découverte des modules à l'exécution
+## AD-04 — Découverte des modules à l'exécution (réalisé : `docs/modules.md`)
 
 Au démarrage, le noyau parcourt `src/modules/*/manifest.ts`, valide chaque manifeste (version minimale du noyau comprise) et l'inscrit dans la table `modules`. `npm run new:module <nom>` suffit donc à ajouter un module, et supprimer le dossier le retire (test d'ablation, EM-03). Un module absent du code mais présent en base est marqué indisponible, sans perte de données.
 

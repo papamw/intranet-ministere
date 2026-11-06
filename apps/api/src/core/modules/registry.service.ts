@@ -1,0 +1,199 @@
+import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
+import semver from 'semver';
+import { AuditService } from '../audit/audit.service.js';
+import { PRISMA } from '../database/database.module.js';
+import type { PrismaClient } from '../database/prisma-client.js';
+import type { DiscoveredModule } from './discovery.js';
+import { CORE_VERSION } from './version.js';
+
+export const DISCOVERED_MODULES = Symbol('DISCOVERED_MODULES');
+
+export interface ModuleState {
+  id: string;
+  name: string;
+  description: string | null;
+  version: string;
+  row: 'main' | 'complementary';
+  order: number;
+  route: string;
+  enabled: boolean;
+  installed: boolean;
+  core: boolean;
+  comingSoon: boolean;
+  /** Codes des rôles destinataires ; vide = tous. */
+  audience: string[];
+}
+
+/** L'état en mémoire est relu au plus toutes les 10 s, et immédiatement après une modification. */
+const CACHE_TTL_MS = 10_000;
+
+/** Vérifie qu'un module est compatible avec le contrat du noyau (EM-06) : même version majeure, version mineure suffisante. */
+export function assertCompatible(
+  moduleId: string,
+  minCoreVersion: string,
+  coreVersion = CORE_VERSION,
+) {
+  if (
+    semver.major(coreVersion) !== semver.major(minCoreVersion) ||
+    semver.lt(coreVersion, minCoreVersion)
+  ) {
+    throw new Error(
+      `Module « ${moduleId} » : exige le noyau ${minCoreVersion}, le noyau est en version ${coreVersion}.`,
+    );
+  }
+}
+
+@Injectable()
+export class ModuleRegistryService implements OnApplicationBootstrap {
+  private readonly log = new Logger('Modules');
+  private cache = new Map<string, ModuleState>();
+  private loadedAt = 0;
+
+  constructor(
+    @Inject(PRISMA) private readonly prisma: PrismaClient,
+    @Inject(AuditService) private readonly audit: AuditService,
+    @Inject(DISCOVERED_MODULES) private readonly discovered: DiscoveredModule[],
+  ) {}
+
+  async onApplicationBootstrap() {
+    await this.sync();
+  }
+
+  /** Inscrit les modules trouvés dans la table `modules` (AD-04). Idempotent ; ne touche ni à l'activation ni aux rôles destinataires d'un module existant. */
+  async sync(): Promise<void> {
+    const roles = new Map((await this.prisma.role.findMany()).map((r) => [r.code, r.id]));
+    const roleId = (code: string, moduleId: string) => {
+      const id = roles.get(code);
+      if (!id) throw new Error(`Module « ${moduleId} » : rôle inconnu « ${code} ».`);
+      return id;
+    };
+
+    for (const { manifest: m } of this.discovered) {
+      assertCompatible(m.id, m.minCoreVersion);
+      const existing = await this.prisma.module.findUnique({ where: { code: m.id } });
+      const shared = {
+        name: m.name,
+        description: m.description ?? null,
+        version: m.version,
+        row: m.row,
+        sortOrder: m.order,
+        route: m.route,
+        core: m.core,
+        installed: true,
+      };
+
+      if (!existing) {
+        await this.prisma.module.create({
+          data: {
+            code: m.id,
+            ...shared,
+            enabled: m.core ? true : m.defaultEnabled,
+            audience: { create: m.defaultRoles.map((c) => ({ roleId: roleId(c, m.id) })) },
+          },
+        });
+        await this.audit.record({
+          action: 'module.registered',
+          objectType: 'module',
+          objectId: m.id,
+          details: { version: m.version },
+        });
+        this.log.log(`Module inscrit : ${m.id} ${m.version}`);
+      } else {
+        await this.prisma.module.update({
+          where: { id: existing.id },
+          data: { ...shared, ...(m.core ? { enabled: true } : {}) },
+        });
+        if (existing.version !== m.version) {
+          await this.audit.record({
+            action: 'module.version_changed',
+            objectType: 'module',
+            objectId: m.id,
+            details: { from: existing.version, to: m.version },
+          });
+        }
+      }
+      await this.grantDefaultPermissions(m.id, m.permissions, roleId);
+    }
+
+    // Un module dont le dossier a disparu reste en base (données conservées) mais devient indisponible.
+    await this.prisma.module.updateMany({
+      where: { code: { notIn: this.discovered.map((d) => d.manifest.id) } },
+      data: { installed: false },
+    });
+    this.invalidate();
+  }
+
+  /** Accorde les permissions par défaut une seule fois : un retrait fait ensuite par l'administrateur est respecté. */
+  private async grantDefaultPermissions(
+    moduleId: string,
+    permissions: Record<string, string[]>,
+    roleId: (code: string, moduleId: string) => string,
+  ) {
+    const key = `modules.${moduleId}.permissions`;
+    const known = new Set(
+      ((await this.prisma.setting.findUnique({ where: { key } }))?.value as string[] | undefined) ??
+        [],
+    );
+    const declared = Object.keys(permissions);
+    for (const permission of declared.filter((p) => !known.has(p))) {
+      for (const code of permissions[permission]!) {
+        await this.prisma.rolePermission.upsert({
+          where: { roleId_permission: { roleId: roleId(code, moduleId), permission } },
+          update: {},
+          create: { roleId: roleId(code, moduleId), permission },
+        });
+      }
+    }
+    if (declared.some((p) => !known.has(p))) {
+      await this.prisma.setting.upsert({
+        where: { key },
+        update: { value: declared },
+        create: { key, value: declared },
+      });
+    }
+  }
+
+  /** Permissions déclarées par les manifestes des modules installés, avec leur module. */
+  declaredPermissions(): { permission: string; module: string }[] {
+    return this.discovered.flatMap((d) =>
+      Object.keys(d.manifest.permissions).map((permission) => ({
+        permission,
+        module: d.manifest.id,
+      })),
+    );
+  }
+
+  invalidate() {
+    this.loadedAt = 0;
+  }
+
+  async states(): Promise<Map<string, ModuleState>> {
+    if (Date.now() - this.loadedAt > CACHE_TTL_MS) {
+      const rows = await this.prisma.module.findMany({
+        include: { audience: { include: { role: true } } },
+      });
+      const manifests = new Map(this.discovered.map((d) => [d.manifest.id, d.manifest]));
+      this.cache = new Map(
+        rows.map((r) => [
+          r.code,
+          {
+            id: r.code,
+            name: r.name,
+            description: r.description,
+            version: r.version,
+            row: r.row,
+            order: r.sortOrder,
+            route: r.route,
+            enabled: r.enabled,
+            installed: r.installed,
+            core: r.core,
+            comingSoon: manifests.get(r.code)?.comingSoon ?? false,
+            audience: r.audience.map((a) => a.role.code).sort(),
+          },
+        ]),
+      );
+      this.loadedAt = Date.now();
+    }
+    return this.cache;
+  }
+}

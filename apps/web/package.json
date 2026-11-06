@@ -10,7 +10,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test --grep-invert @a11y",
-    "test:a11y": "playwright test --grep @a11y"
+    "test:a11y": "playwright test --grep @a11y",
+    "test:fullstack": "playwright test -c playwright.fullstack.config.ts"
   },
   "dependencies": {
     "@intranet/design-tokens": "*",

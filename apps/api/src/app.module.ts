@@ -1,6 +1,34 @@
-import { Module } from '@nestjs/common';
+import { Module, type DynamicModule } from '@nestjs/common';
+import { AdminModule } from './core/admin/admin.module.js';
+import { AccessControlModule } from './core/auth/access-control.module.js';
+import { AuditModule } from './core/audit/audit.module.js';
+import { AuthModule } from './core/auth/auth.module.js';
+import { DatabaseModule } from './core/database/database.module.js';
 import { HealthController } from './core/health/health.controller.js';
+import type { DiscoveredModule } from './core/modules/discovery.js';
+import { CoreModulesModule } from './core/modules/modules.module.js';
+import { SettingsModule } from './core/settings/settings.service.js';
 
-/** Noyau minimal de la phase 0. Le mécanisme de modules arrive en phase 1. */
-@Module({ controllers: [HealthController] })
-export class AppModule {}
+/**
+ * Application = noyau + modules découverts au démarrage (AD-04).
+ * Le noyau ne cite aucun module : `discovered` vient de `discoverModules()`.
+ */
+@Module({})
+export class AppModule {
+  static forRoot(discovered: DiscoveredModule[]): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [
+        DatabaseModule,
+        SettingsModule,
+        AuditModule,
+        AuthModule,
+        CoreModulesModule.forRoot(discovered),
+        AdminModule,
+        AccessControlModule,
+        ...discovered.flatMap((d) => (d.nestModule ? [d.nestModule] : [])),
+      ],
+      controllers: [HealthController],
+    };
+  }
+}

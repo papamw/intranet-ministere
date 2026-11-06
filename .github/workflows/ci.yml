@@ -10,8 +10,21 @@ permissions:
 
 jobs:
   qualite:
-    name: Qualité, tests unitaires, build, audit
+    name: Qualité, tests unitaires et base de données, build, audit
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: intranet
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: intranet_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U intranet -d intranet_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://intranet:ci-only@localhost:5432/intranet_test
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,10 +60,31 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  fullstack:
+    name: Parcours réel (interface, API, base) sur la pile Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+        working-directory: apps/web
+      - run: npm run test:fullstack
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-fullstack
+          path: apps/web/playwright-report
+          retention-days: 7
+
   docker:
     name: Construction des images Docker
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: docker build -f deploy/Dockerfile --target migrate -t intranet-migrate .
       - run: docker build -f deploy/Dockerfile --target api -t intranet-api .
       - run: docker build -f deploy/Dockerfile --target web -t intranet-web .

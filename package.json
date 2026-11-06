@@ -14,13 +14,16 @@
   "scripts": {
     "dev": "docker compose -f deploy/docker-compose.dev.yml up",
     "build": "npm run build --workspaces --if-present",
-    "lint": "eslint . && prettier --check . && node scripts/check-rules.mjs",
+    "lint": "eslint . && prettier --check . && node scripts/check-rules.mjs && npm run check:modules",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run test:e2e -w apps/web",
     "test:a11y": "npm run test:a11y -w apps/web",
-    "ci": "npm run lint && npm run typecheck && npm test && npm run build && npm audit --audit-level=high"
+    "ci": "npm run lint && npm run typecheck && npm test && npm run build && npm audit --audit-level=high",
+    "new:module": "node scripts/new-module.mjs",
+    "check:modules": "depcruise apps/api/src apps/web/src --config .dependency-cruiser.cjs",
+    "test:fullstack": "bash scripts/fullstack-e2e.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",

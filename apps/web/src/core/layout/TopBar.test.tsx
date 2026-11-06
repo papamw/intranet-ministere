@@ -1,24 +1,24 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { ADMIN_MENU } from '../../test/fixtures';
 import { TopBar } from './TopBar';
 
 function setup(path = '/') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <TopBar />
+      <TopBar items={ADMIN_MENU} />
     </MemoryRouter>,
   );
 }
 
 describe('TopBar', () => {
-  it('affiche 6 onglets en bas et 5 en haut, avec les repères nommés', () => {
+  it('affiche 6 onglets en bas (dont Administration) et 5 en haut, avec les repères nommés', () => {
     setup();
     const principale = screen.getByRole('navigation', { name: 'Navigation principale' });
-    const admin = screen.getByRole('navigation', { name: 'Administration' });
     const compl = screen.getByRole('navigation', { name: 'Modules complémentaires' });
-    expect(within(principale).getAllByRole('link')).toHaveLength(5);
-    expect(within(admin).getByRole('link', { name: 'Administration' })).toBeInTheDocument();
+    expect(within(principale).getAllByRole('link')).toHaveLength(6);
+    expect(within(principale).getByRole('link', { name: 'Administration' })).toBeInTheDocument();
     expect(compl.children).toHaveLength(5);
   });
 

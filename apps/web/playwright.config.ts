@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './e2e',
+  // Le parcours avec la vraie API se lance à part : npm run test:fullstack (voir scripts/fullstack-e2e.sh).
+  testIgnore: /fullstack/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,

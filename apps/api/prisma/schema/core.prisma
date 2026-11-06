@@ -1,0 +1,216 @@
+// Modèle de données du noyau (phase 1) — cahier des charges section 7, décisions AD-02, AD-03, AD-05, AD-07.
+// Noms en anglais, tables en snake_case, identifiants UUID, horodatages created_at / updated_at.
+// Les tables des modules arrivent avec leur module, préfixées du nom du module.
+
+// ---------------------------------------------------------------- Organisation
+
+/// Direction du ministère (EF-30 : l'espace documentaire de chaque direction s'y rattache plus tard).
+model Department {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users User[]
+
+  @@map("departments")
+}
+
+// ---------------------------------------------------------------- Utilisateurs et droits
+
+model User {
+  id                  String    @id @default(uuid()) @db.Uuid
+  employeeNumber      String    @unique @map("employee_number")
+  firstName           String    @map("first_name")
+  lastName            String    @map("last_name")
+  email               String    @unique
+  /// Haché argon2id (ES-01) ; jamais journalisé.
+  passwordHash        String    @map("password_hash")
+  active              Boolean   @default(true)
+  mustChangePassword  Boolean   @default(true) @map("must_change_password")
+  /// Blocage temporaire après 5 échecs en 15 minutes (ES-01).
+  failedLoginAttempts Int       @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime? @map("locked_until") @db.Timestamptz(6)
+  lastLoginAt         DateTime? @map("last_login_at") @db.Timestamptz(6)
+  departmentId        String?   @map("department_id") @db.Uuid
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  roles      UserRole[]
+  sessions   Session[]
+  auditLogs  AuditLog[]
+
+  @@index([departmentId])
+  @@index([lastName, firstName])
+  @@map("users")
+}
+
+/// Rôles : agent, contributor, editor, admin (section 2). Les droits s'additionnent.
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  users       UserRole[]
+  permissions RolePermission[]
+  modules     ModuleRole[]
+
+  @@map("roles")
+}
+
+model UserRole {
+  userId     String   @map("user_id") @db.Uuid
+  roleId     String   @map("role_id") @db.Uuid
+  assignedAt DateTime @default(now()) @map("assigned_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+  @@map("user_roles")
+}
+
+/// Permission nommée `<module>.<action>` (AD-06) accordée à un rôle. Les modules déclarent
+/// leurs permissions et leurs rôles par défaut dans leur manifeste.
+model RolePermission {
+  roleId     String @map("role_id") @db.Uuid
+  permission String
+
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permission])
+  @@index([permission])
+  @@map("role_permissions")
+}
+
+/// Session côté serveur (AD-07). Seul l'empreinte SHA-256 du jeton est stockée.
+model Session {
+  id             String   @id @default(uuid()) @db.Uuid
+  tokenHash      String   @unique @map("token_hash")
+  userId         String   @map("user_id") @db.Uuid
+  ipAddress      String?  @map("ip_address")
+  userAgent      String?  @map("user_agent")
+  lastActivityAt DateTime @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  /// Expiration absolue ; l'inactivité (30 min, EF-01) se calcule depuis last_activity_at.
+  expiresAt      DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+// ---------------------------------------------------------------- Modules
+
+enum TabRow {
+  main
+  complementary
+}
+
+/// Module inscrit au démarrage à partir de son manifeste (AD-04).
+model Module {
+  id          String   @id @default(uuid()) @db.Uuid
+  code        String   @unique
+  name        String
+  description String?
+  version     String
+  row         TabRow
+  sortOrder   Int      @default(0) @map("sort_order")
+  route       String
+  enabled     Boolean  @default(true)
+  /// Module du noyau (Accueil, Administration) : ne peut pas être désactivé (EF-61).
+  core        Boolean  @default(false)
+  /// Faux quand le dossier du module a disparu du code : données conservées, module indisponible.
+  installed   Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  /// Rôles destinataires (« Visible par », page Administration).
+  audience ModuleRole[]
+
+  @@index([row, sortOrder])
+  @@map("modules")
+}
+
+model ModuleRole {
+  moduleId String @map("module_id") @db.Uuid
+  roleId   String @map("role_id") @db.Uuid
+
+  module Module @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([moduleId, roleId])
+  @@index([roleId])
+  @@map("module_roles")
+}
+
+// ---------------------------------------------------------------- Audit, paramètres, tâches
+
+/// Journal d'audit (EF-06, ES-09) : écriture seule. Un déclencheur SQL refuse toute
+/// modification ou suppression (voir la migration `audit_log_append_only`).
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(6)
+  /// Vide pour une tentative de connexion sur un identifiant inconnu.
+  userId     String?  @map("user_id") @db.Uuid
+  action     String
+  objectType String?  @map("object_type")
+  objectId   String?  @map("object_id")
+  ipAddress  String?  @map("ip_address")
+  /// Jamais de mot de passe ni de jeton ici (ES-09).
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([occurredAt])
+  @@index([userId, occurredAt])
+  @@index([action, occurredAt])
+  @@map("audit_log")
+}
+
+/// Paramètres du noyau (EF-65) : nom du ministère, durée de session, taille maximale, types autorisés.
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("settings")
+}
+
+enum JobStatus {
+  pending
+  running
+  done
+  failed
+}
+
+/// File de tâches de fond durable (AD-05) : réservation par `FOR UPDATE SKIP LOCKED`.
+model Job {
+  id          String    @id @default(uuid()) @db.Uuid
+  /// Type de tâche, préfixé du module : `documents.scan`, `assistant.index`…
+  type        String
+  payload     Json      @default("{}")
+  status      JobStatus @default(pending)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3) @map("max_attempts")
+  runAt       DateTime  @default(now()) @map("run_at") @db.Timestamptz(6)
+  lockedAt    DateTime? @map("locked_at") @db.Timestamptz(6)
+  lockedBy    String?   @map("locked_by")
+  lastError   String?   @map("last_error")
+  finishedAt  DateTime? @map("finished_at") @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, runAt])
+  @@index([type, status])
+  @@map("jobs")
+}

@@ -1,9 +1,9 @@
 import s from './Toolbar.module.css';
+import { UserMenu } from './UserMenu';
 
 /**
  * Barre blanche : recherche globale, cloche de notifications, profil.
- * Gabarit vide de la phase 0 : la recherche (EF-04), les notifications (EF-05)
- * et le profil réel (EF-07) arrivent avec le noyau.
+ * La recherche (EF-04) et les notifications (EF-05) arrivent dans les phases suivantes.
  */
 export function Toolbar() {
   return (
@@ -44,15 +44,7 @@ export function Toolbar() {
           <path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0" />
         </svg>
       </button>
-      <div className={s.user}>
-        <div className={s.avatar} aria-hidden="true">
-          PN
-        </div>
-        <div className={s.userText}>
-          <span className={s.userName}>Prénom NOM</span>
-          <span className={s.userRole}>Agent · [Direction]</span>
-        </div>
-      </div>
+      <UserMenu />
     </div>
   );
 }

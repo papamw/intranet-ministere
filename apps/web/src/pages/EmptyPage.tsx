@@ -1,15 +1,19 @@
+import { useEffect } from 'react';
+import { fr } from '../i18n/fr';
 import s from './EmptyPage.module.css';
 
-/** Page vide du gabarit : une seule balise h1 (EA-03), contenu prévu dans une phase ultérieure. */
-export function EmptyPage({ title, phase }: { title: string; phase?: number }) {
+/** Page vide : une seule balise h1 (EA-03). Sert de contenu tant qu'un module n'a pas sa propre page. */
+export function EmptyPage({ title, text }: { title: string; text: string }) {
+  useEffect(() => {
+    document.title = `${title} — ${fr.appName}`;
+  }, [title]);
   return (
     <>
       <div className={s.head}>
         <h1 className={s.title}>{title}</h1>
-        <p className={s.sub}>Gabarit vide de la phase 0.</p>
       </div>
-      <section className={s.card} aria-label="Contenu à venir">
-        {phase ? `Le contenu de cette page sera réalisé en phase ${phase}.` : 'Page introuvable.'}
+      <section className={s.card} aria-label={title}>
+        {text}
       </section>
     </>
   );

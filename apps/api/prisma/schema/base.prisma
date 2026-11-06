@@ -1,0 +1,13 @@
+// Configuration Prisma commune. Le noyau est dans core.prisma ; chaque module ajoute ses tables
+// (préfixées de son nom, AD-03) dans modules/<id>.prisma, sans modifier les fichiers du noyau.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}

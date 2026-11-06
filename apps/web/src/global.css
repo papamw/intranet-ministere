@@ -40,3 +40,20 @@ a:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* EA-02 : « Aller au contenu » est le premier élément focalisable de chaque page. */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -100px;
+  z-index: 10;
+  background: var(--blanc);
+  color: var(--vert-barre);
+  font-weight: 600;
+  padding: 12px 16px;
+  border-radius: var(--rayon-bouton);
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 8px;
+}

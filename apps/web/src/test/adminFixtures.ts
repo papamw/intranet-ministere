@@ -1,0 +1,118 @@
+import { ADMIN_MENU } from './fixtures';
+
+/** Données d'exemple de l'API d'administration, pour les tests de bout en bout avec API simulée. */
+const departments = [
+  { id: 'd-1', code: 'DR', name: 'Direction des routes' },
+  { id: 'd-2', code: 'DSSI', name: 'Direction des systèmes et services d’information' },
+];
+
+export const ADMIN_DATA = {
+  modules: ADMIN_MENU.map((m) => ({
+    id: m.id,
+    name: m.name,
+    description: `Description du module « ${m.name} ».`,
+    version: '0.1.0',
+    row: m.row,
+    order: m.order,
+    route: m.route,
+    enabled: m.enabled,
+    installed: true,
+    core: m.core,
+    comingSoon: m.comingSoon,
+    audience: m.id === 'admin' ? ['admin'] : [],
+  })),
+  roles: [
+    {
+      code: 'agent',
+      name: 'Agent',
+      description: 'Consulte et télécharge selon son niveau d’accès.',
+      users: 120,
+      permissions: [],
+    },
+    {
+      code: 'contributor',
+      name: 'Contributeur de direction',
+      description: 'Dépose des documents dans l’espace de sa direction.',
+      users: 8,
+      permissions: ['documents.upload'],
+    },
+    {
+      code: 'editor',
+      name: 'Éditeur',
+      description: 'Publie et valide les actualités du ministère.',
+      users: 3,
+      permissions: ['news.publish'],
+    },
+    {
+      code: 'admin',
+      name: 'Administrateur',
+      description: 'Gère les modules, les rôles et les paramètres du noyau.',
+      users: 2,
+      permissions: [
+        'core.audit.read',
+        'core.modules.manage',
+        'core.roles.manage',
+        'core.users.manage',
+      ],
+    },
+  ],
+  permissions: [
+    { permission: 'core.audit.read', module: 'core' },
+    { permission: 'core.modules.manage', module: 'core' },
+    { permission: 'core.roles.manage', module: 'core' },
+    { permission: 'core.users.manage', module: 'core' },
+    { permission: 'documents.upload', module: 'documents' },
+    { permission: 'news.publish', module: 'news' },
+  ],
+  departments,
+  users: [
+    {
+      id: 'u-1',
+      employeeNumber: 'A-001',
+      firstName: 'Awa',
+      lastName: 'Diop',
+      email: 'awa.diop@example.test',
+      active: true,
+      mustChangePassword: false,
+      lockedUntil: null,
+      lastLoginAt: null,
+      department: departments[1],
+      roles: ['admin', 'agent'],
+    },
+    {
+      id: 'u-2',
+      employeeNumber: 'M-014',
+      firstName: 'Moussa',
+      lastName: 'Fall',
+      email: 'moussa.fall@example.test',
+      active: true,
+      mustChangePassword: true,
+      lockedUntil: null,
+      lastLoginAt: null,
+      department: departments[0],
+      roles: ['agent'],
+    },
+  ],
+  audit: [
+    {
+      id: 'a-1',
+      occurredAt: '2026-11-05T09:30:15.000Z',
+      action: 'user.created',
+      objectType: 'user',
+      objectId: 'abcdef12-0000-0000-0000-000000000000',
+      ipAddress: '10.0.0.5',
+      details: { roles: ['agent'] },
+      user: { id: 'u-1', employeeNumber: 'A-001', firstName: 'Awa', lastName: 'Diop' },
+    },
+    {
+      id: 'a-2',
+      occurredAt: '2026-11-05T09:10:00.000Z',
+      action: 'auth.login',
+      objectType: 'session',
+      objectId: null,
+      ipAddress: '10.0.0.5',
+      details: null,
+      user: { id: 'u-1', employeeNumber: 'A-001', firstName: 'Awa', lastName: 'Diop' },
+    },
+  ],
+};
