@@ -1,0 +1,11 @@
+node_modules
+dist
+coverage
+playwright-report
+test-results
+package-lock.json
+docs
+PREMIER-MESSAGE.md
+apps/web/e2e/__screenshots__
+CLAUDE.md
+README.md
