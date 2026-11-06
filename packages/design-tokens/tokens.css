@@ -1,0 +1,46 @@
+/*
+ * Jetons de design de l'intranet (cahier des charges, section 4).
+ * Seul fichier à modifier pour changer les couleurs ; le logo est logo.svg.
+ * Les valeurs de la section 4 portent leur nom officiel ; les autres jetons
+ * sont ceux que la maquette utilise en plus.
+ */
+:root {
+  /* Jetons officiels */
+  --vert-barre: #0a3d28;
+  --vert-principal: #0e5a3a;
+  --vert-onglet: #136b47;
+  --vert-survol: #1b7d55;
+  --or: #d9a520;
+  --fond: #f4f6f2;
+  --fond-vert-pale: #e4f0e8;
+  --texte: #17211b;
+  --texte-secondaire: #5a675f;
+  --bordure: #dde3da;
+
+  /* Jetons complémentaires issus de la maquette */
+  --blanc: #ffffff;
+  --texte-sur-vert: #e3efe8;
+  --texte-sur-vert-doux: #bfd6c8;
+  --etiquette-menu: #9fbfae;
+  --bordure-champ: #c9d2c8;
+  --bordure-ligne: #e8ede6;
+  --bordure-vert-pale: #b9d3c3;
+  --fond-alerte: #fff6dc;
+  --bordure-alerte: #e8cf84;
+  --texte-alerte: #4a4222;
+  --or-texte: #6b5410;
+  --fond-document: #f1efe4;
+  --bordure-sur-vert: rgb(255 255 255 / 0.4);
+
+  /* Focus visible (EA-01) : contour de 3 px, sur fond clair puis sur fond sombre */
+  --focus-sur-clair: var(--vert-barre);
+  --focus-sur-fonce: var(--or);
+
+  /* Typographie */
+  --police: 'IBM Plex Sans', system-ui, sans-serif;
+
+  /* Formes */
+  --rayon-carte: 14px;
+  --rayon-bouton: 10px;
+  --hauteur-cible: 44px;
+}
