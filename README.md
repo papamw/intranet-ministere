@@ -4,7 +4,7 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 
 - `docs/cahier-des-charges.md` : cahier des charges complet (exigences, plan en 8 phases, recette).
 - `docs/maquette/` : maquette de référence (voir `LISEZMOI.md` dans ce dossier).
-- `docs/phase-2-plan.md` : plan de la phase 2 (accueil, actualités, notifications).
+- `docs/phase-2.md` : bilan de la phase 2 ; `docs/phase-2-plan.md` : son plan et ses décisions.
 - `docs/news-api.md` : API du module Actualités.
 - `docs/jobs-notifications.md` : file de tâches et notifications du noyau.
 - `docs/phase-1.md` : bilan de la phase 1 et reste à faire.
@@ -20,7 +20,7 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 
 ```
 apps/api/               NestJS (squelette : GET /api/health)
-apps/web/               React + Vite : connexion, menu venu de l'API, onglets en briques, pages de module
+apps/web/               React + Vite : connexion, menu venu de l'API, accueil, actualités, administration
 packages/design-tokens/ couleurs, police, logo : seul endroit à modifier pour l'identité visuelle
 packages/shared/        types partagés API / interface
 deploy/                 Docker Compose (dev et déploiement), Nginx, guide d'installation

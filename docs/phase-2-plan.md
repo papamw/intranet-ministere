@@ -3,7 +3,7 @@
 Exigences visées (section 10) : EF-05, EF-10 à EF-14, EF-20 à EF-25.
 Critère d'acceptation : _un éditeur publie une annonce, elle apparaît à l'accueil des agents, avec notification._
 
-**Statut : plan à valider. Aucun code de phase 2 n'est écrit** (la phase 1 doit d'abord être validée, `CLAUDE.md`).
+**Statut : réalisée** — voir le bilan `docs/phase-2.md`.
 
 ## Ce que la phase 2 apporte au noyau
 
@@ -67,3 +67,5 @@ La phase 2 démarre après la validation des phases 0 et 1 (PR 1 et PR 2) : le c
 - **Étape 2 (module Actualités, API) faite** : circuit de validation à quatre yeux, texte riche assaini, publication différée, archivage automatique, notes de service numérotées et versionnées, agenda, catégories, notifications. Voir `docs/news-api.md`.
 - **Révision : références sans clé étrangère** entre les tables d'un module et celles du noyau (voir AD-03).
 - **Étape 3 (accueil, API) faite** : `GET /api/home` (salutation, accès rapides configurables, blocs des modules actifs, isolation des pannes), `HomeBlockRegistry` dans le noyau. Voir `apps/api/src/modules/home/README.md`.
+- **Étapes 4 et 5 faites** : interface (accueil, cloche, module Actualités avec éditeur riche), tests unitaires, e2e, accessibilité et parcours réel d'acceptation. Voir `docs/phase-2.md`.
+- **Révision : actions d'accueil** fournies par les modules (bouton « Publier une actualité »), avec leur droit.

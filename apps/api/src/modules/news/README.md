@@ -2,7 +2,8 @@
 
 Publication et validation des communications internes : actualités, annonces, notes de service, agenda.
 
-- **État** : API réalisée (phase 2) ; pages de l'interface à venir. Documentation des routes : `docs/news-api.md`.
+- **État** : API et interface réalisées (phase 2). Documentation des routes : `docs/news-api.md` ; bilan : `docs/phase-2.md`.
+- **Interface** : `apps/web/src/modules/news/` (page chargée à la demande, éditeur de texte riche chargé uniquement sur la page de rédaction, blocs d'accueil dans `home-blocks.tsx`).
 - **Route de l'interface** : `/actualites` ; routes de l'API sous `/api/news/`.
 - **Droits** :
   - `news.read` : lire les publications publiées, les catégories et l'agenda (tous les rôles) ;
