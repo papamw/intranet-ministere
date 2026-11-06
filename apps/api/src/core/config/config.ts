@@ -9,6 +9,10 @@ export interface AppConfig {
   sessionMaxHours: number;
   /** Origines supplémentaires autorisées pour les requêtes qui modifient des données. */
   allowedOrigins: string[];
+  /** Exécuteur de tâches de fond (AD-05) : actif par défaut, sauf en test où les tests le pilotent à la main. */
+  jobsEnabled: boolean;
+  /** Délai entre deux relevés de la file, en millisecondes. */
+  jobsPollMs: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -22,6 +26,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     sessionSecret,
     cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : production,
     sessionMaxHours: Number(env.SESSION_MAX_HOURS ?? 12),
+    jobsEnabled: env.JOBS_ENABLED ? env.JOBS_ENABLED === 'true' : env.NODE_ENV !== 'test',
+    jobsPollMs: Number(env.JOBS_POLL_MS ?? 2000),
     allowedOrigins: (env.ALLOWED_ORIGINS ?? '')
       .split(',')
       .map((o) => o.trim())

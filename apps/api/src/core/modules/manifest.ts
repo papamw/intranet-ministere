@@ -1,7 +1,14 @@
 import { z } from 'zod';
 
 /** Préfixes de routes réservés au noyau : aucun module ne peut les prendre. */
-export const RESERVED_MODULE_IDS = ['auth', 'menu', 'health', 'core'];
+export const RESERVED_MODULE_IDS = [
+  'auth',
+  'menu',
+  'health',
+  'core',
+  'notifications',
+  'home-blocks',
+];
 
 const semverRe = /^\d+\.\d+\.\d+$/;
 const roleCode = z.string().regex(/^[a-z][a-z-]*$/);
@@ -42,6 +49,27 @@ export const manifestSchema = z
     permissions: z
       .record(z.string().regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9.-]*$/), z.array(roleCode))
       .default({}),
+    /** Types de notification que le module émet : `<id>.<événement>` et le libellé affiché dans l'administration (EF-05). */
+    notificationTypes: z
+      .array(
+        z.object({
+          type: z.string().regex(/^[a-z][a-z0-9-]*\.[a-z][a-z0-9.-]*$/),
+          label: z.string().min(1).max(120),
+        }),
+      )
+      .default([]),
+    /** Blocs que la page d'accueil affiche tant que le module est actif (EF-14). */
+    homeBlocks: z
+      .array(
+        z.object({
+          id: z.string().regex(/^[a-z][a-z0-9-]*$/),
+          title: z.string().min(1).max(80),
+          order: z.number().int(),
+          /** Colonne principale (large) ou latérale de l'accueil. */
+          column: z.enum(['main', 'side']),
+        }),
+      )
+      .default([]),
     /** Actions que le module écrit au journal d'audit. */
     auditActions: z.array(z.string()).default([]),
     /** Un module ne dépend que du noyau (EM-01). */
@@ -54,6 +82,14 @@ export const manifestSchema = z
         ctx.addIssue({
           code: 'custom',
           message: `permission « ${permission} » : préfixe « ${m.id}. » attendu`,
+        });
+      }
+    }
+    for (const { type } of m.notificationTypes) {
+      if (!type.startsWith(`${m.id}.`)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `type de notification « ${type} » : préfixe « ${m.id}. » attendu`,
         });
       }
     }

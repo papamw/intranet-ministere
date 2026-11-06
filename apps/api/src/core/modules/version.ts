@@ -3,4 +3,10 @@
  * Un changement incompatible augmente la version majeure ; le démarrage refuse un module
  * dont `minCoreVersion` n'est pas satisfaite.
  */
-export const CORE_VERSION = '1.0.0';
+export const CORE_VERSION = '1.1.0';
+
+/*
+ * Historique du contrat :
+ *  1.0.0 — manifeste, droits, audit, menu.
+ *  1.1.0 — `notificationTypes` (EF-05) et `homeBlocks` (EF-14) ajoutés au manifeste ; file de tâches et notifications du noyau.
+ */

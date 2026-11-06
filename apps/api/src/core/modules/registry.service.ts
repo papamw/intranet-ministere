@@ -163,6 +163,17 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
     );
   }
 
+  /** Types de notification déclarés par les manifestes des modules installés : type → libellé et module. */
+  declaredNotificationTypes(): Map<string, { label: string; module: string }> {
+    return new Map(
+      this.discovered.flatMap((d) =>
+        d.manifest.notificationTypes.map(
+          (n) => [n.type, { label: n.label, module: d.manifest.id }] as const,
+        ),
+      ),
+    );
+  }
+
   invalidate() {
     this.loadedAt = 0;
   }
