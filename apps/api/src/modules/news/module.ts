@@ -1,0 +1,14 @@
+import { Module } from '@nestjs/common';
+import { CategoriesController, EventsController, NewsController } from './news.controller.js';
+import { CategoriesService } from './categories.service.js';
+import { EventsService } from './events.service.js';
+import { NewsService } from './news.service.js';
+
+/** Module « Actualités et annonces » (phase 2). Ne dépend que du noyau. */
+@Module({
+  // `news/categories` et `news/events` avant `news/:id`.
+  controllers: [CategoriesController, EventsController, NewsController],
+  providers: [NewsService, CategoriesService, EventsService],
+  exports: [NewsService, EventsService],
+})
+export default class NewsModule {}
