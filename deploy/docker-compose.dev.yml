@@ -16,7 +16,10 @@ services:
 
   api:
     build: { context: .., dockerfile: deploy/Dockerfile, target: dev }
-    command: npm run dev -w @intranet/api
+    command:
+      - sh
+      - -c
+      - npm run generate -w @intranet/api && npm run db:deploy -w @intranet/api && npm run db:seed -w @intranet/api && npm run dev -w @intranet/api
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-intranet}:${POSTGRES_PASSWORD:-change-me-dev-only}@db:5432/${POSTGRES_DB:-intranet}
     volumes:

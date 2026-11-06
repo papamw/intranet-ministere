@@ -24,6 +24,15 @@ COPY tsconfig.base.json ./
 COPY apps/api apps/api
 RUN npm run build -w @intranet/api
 
+# --- Migrations et données de référence : tâche ponctuelle lancée avant l'API
+FROM deps AS migrate
+COPY tsconfig.base.json ./
+COPY apps/api apps/api
+RUN chown -R node:node /app
+USER node
+WORKDIR /app/apps/api
+CMD ["sh", "-c", "npx prisma migrate deploy && npx prisma db seed"]
+
 FROM base AS api
 ENV NODE_ENV=production
 RUN npm ci --omit=dev -w @intranet/api && npm cache clean --force
