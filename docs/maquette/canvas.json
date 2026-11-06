@@ -1,0 +1,175 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Actualites.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "2 · Actualités et annonces",
+      "w": 1360,
+      "x": 1440,
+      "y": 0
+    },
+    "Admin.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "5 · Administration des modules",
+      "w": 1360,
+      "x": 0,
+      "y": 2660
+    },
+    "Documents.dc.html": {
+      "expand": "fill",
+      "h": 1120,
+      "is_interactive": true,
+      "title": "3 · Partage de données",
+      "w": 1360,
+      "x": 0,
+      "y": 1340
+    },
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 1220,
+      "is_interactive": true,
+      "title": "1 · Accueil",
+      "w": 1360,
+      "x": 0,
+      "y": 0
+    },
+    "Outils.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "4 · Outils informatiques",
+      "w": 1360,
+      "x": 1440,
+      "y": 1340
+    },
+    "MainMobile.dc.html": {
+      "x": 2960,
+      "y": 0,
+      "w": 390,
+      "h": 2600,
+      "title": "Mobile · Accueil",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ActualitesMobile.dc.html": {
+      "x": 3430,
+      "y": 0,
+      "w": 390,
+      "h": 2600,
+      "title": "Mobile · Actualités",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "DocumentsMobile.dc.html": {
+      "x": 3900,
+      "y": 0,
+      "w": 390,
+      "h": 1800,
+      "title": "Mobile · Partage de données",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "OutilsMobile.dc.html": {
+      "x": 4370,
+      "y": 0,
+      "w": 390,
+      "h": 2600,
+      "title": "Mobile · Outils informatiques",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "AdminMobile.dc.html": {
+      "x": 4840,
+      "y": 0,
+      "w": 390,
+      "h": 2400,
+      "title": "Mobile · Administration",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Applications.dc.html": {
+      "x": 1440,
+      "y": 2660,
+      "w": 1360,
+      "h": 1200,
+      "title": "6 · Applications DSSI",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "ApplicationsMobile.dc.html": {
+      "x": 5310,
+      "y": 0,
+      "w": 390,
+      "h": 2400,
+      "title": "Mobile · Applications DSSI",
+      "expand": "fill",
+      "is_interactive": true
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-11-05T10:00:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "noteOrder": [
+    "t1",
+    "n1",
+    "t2",
+    "n2"
+  ],
+  "notes": {
+    "n1": {
+      "fill": "green",
+      "text": "Principe de modularité : chaque module (Actualités, Documents, Outils, Annuaire…) s’active ou se désactive depuis l’administration. Le menu et l’accueil se recomposent automatiquement. Le contenu affiché est un exemple.",
+      "w": 360,
+      "x": 1440,
+      "y": 3900
+    },
+    "t1": {
+      "kind": "title1",
+      "maxW": 2800,
+      "text": "Intranet du ministère — maquettes d’interface",
+      "w": 240,
+      "x": 0,
+      "y": -260
+    },
+    "t2": {
+      "x": 2960,
+      "y": -260,
+      "text": "Version mobile (390 px)",
+      "kind": "title1",
+      "maxW": 2740
+    },
+    "n2": {
+      "x": 1440,
+      "y": 4290,
+      "w": 360,
+      "text": "Responsive : en dessous de 1280 px, le menu en briques devient un bouton « menu » qui ouvre une liste. Les colonnes passent l’une sous l’autre et le tableau de fichiers défile horizontalement.",
+      "fill": "blue"
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "Actualites.dc.html",
+    "Documents.dc.html",
+    "Outils.dc.html",
+    "Admin.dc.html",
+    "Applications.dc.html",
+    "MainMobile.dc.html",
+    "ActualitesMobile.dc.html",
+    "DocumentsMobile.dc.html",
+    "OutilsMobile.dc.html",
+    "AdminMobile.dc.html",
+    "ApplicationsMobile.dc.html"
+  ],
+  "pages": [],
+  "title": "Intranet Ministère"
+}

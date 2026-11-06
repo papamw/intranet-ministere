@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Actualités et annonces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'IBM Plex Sans',system-ui,sans-serif;color:#17211B;background:#F4F6F2}
+*{box-sizing:border-box}
+a{color:#0E5A3A}a:hover{color:#0A3D28}
+.nav a{display:flex;align-items:center;justify-content:center;flex:0 0 168px;padding:0 6px;min-height:44px;border-radius:14px 14px 0 0;border:solid #0A3D28;border-width:0 1px;background:#136B47;color:#E3EFE8;text-decoration:none;font-size:14px;white-space:nowrap}
+.nav a svg{display:none}
+.nav[aria-label="Modules complémentaires"] a{border-radius:14px;padding-bottom:16px;min-height:57.8px;background:#0E5A3A}
+.nav a:hover{background:#1B7D55;color:#fff}
+.nav a.on{background:#fff;color:#0A3D28;font-weight:600}
+.burger{display:none;flex:0 0 48px;width:48px;height:48px;border-radius:10px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;cursor:pointer;align-items:center;justify-content:center}
+.mpanel{display:none;flex:1 1 100%;flex-direction:column;gap:2px;padding:4px 0 16px}
+.mpanel a{display:flex;align-items:center;min-height:48px;padding:0 14px;border-radius:10px;color:#E3EFE8;text-decoration:none;font-size:16px}
+.mpanel a:hover{background:#136B47;color:#fff}
+.mpanel a.on{background:#fff;color:#0A3D28;font-weight:600}
+.mlabel{font-size:11px;letter-spacing:.08em;color:#9FBFAE;font-weight:600;padding:10px 14px 4px}
+@media (max-width:1280px){
+.tabs,.spacer{display:none!important}
+.burger{display:flex}
+.mpanel{display:flex}
+aside{padding:12px 16px!important;align-items:center!important}
+aside>div:first-child{padding-bottom:0!important}
+header{padding:12px 16px!important}
+main{padding:20px 16px!important}
+}
+.card{background:#fff;border:1px solid #DDE3DA;border-radius:14px}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#E4F0E8;color:#0A3D28}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;background:#0E5A3A;color:#fff;font-weight:600;font-size:15px;text-decoration:none;border:0;cursor:pointer;font-family:inherit}
+.btn:hover{background:#0A3D28;color:#fff}
+.chip{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid #C9D2C8;background:#fff;color:#17211B;font:inherit;font-size:14px;font-weight:500;cursor:pointer}
+.chip.on{background:#0E5A3A;border-color:#0E5A3A;color:#fff}
+.row:hover{background:#F4F6F2}
+.field{width:100%;min-height:44px;border:1px solid #C9D2C8;border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;color:#17211B;background:#fff}
+</style>
+</helmet>
+<div style="display:flex;flex-direction:column;width:100%">
+
+<aside style="width:100%;background:#0A3D28;color:#fff;padding:36px 32px 0;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:12px 28px">
+<div style="flex:1 1 0;min-width:0;align-self:center;padding-bottom:12px;display:flex;align-items:center;gap:12px">
+<div style="width:44px;height:44px;border-radius:10px;background:#D9A520;color:#0A3D28;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px">LOGO</div>
+<div style="display:flex;flex-direction:column;line-height:1.25"><span style="font-weight:700;font-size:18px">Intranet</span><span style="font-size:12px;color:#BFD6C8">Infrastructures, Transports Terrestres et Aériens</span></div>
+</div>
+<button class="burger" aria-label="Menu" aria-expanded="{{menuOpen}}" onClick="{{toggleMenu}}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+<sc-if value="{{menuOpen}}" hint-placeholder-val="{{false}}">
+<nav class="mpanel" aria-label="Menu principal">
+<a href="Main.dc.html">Accueil</a>
+<a class="on" href="Actualites.dc.html">Actualités et annonces</a>
+<a href="Documents.dc.html">Partage de données</a>
+<a href="Outils.dc.html">Outils informatiques</a>
+<a href="Applications.dc.html">Applications DSSI</a>
+<a href="Admin.dc.html">Administration</a>
+<span class="mlabel">MODULES COMPLÉMENTAIRES</span>
+<a href="#">Annuaire des agents</a>
+<a href="#">Support informatique</a>
+<a href="#">Réservation de salles</a>
+<a href="#">Formations</a>
+<a href="#">Foire aux questions</a>
+</nav>
+</sc-if>
+<div class="tabs" style="flex:0 0 auto;display:flex;flex-direction:column-reverse;align-items:center;gap:0">
+<div style="display:flex;gap:0;position:relative;z-index:1">
+<nav class="nav" aria-label="Navigation principale" style="display:flex;gap:0">
+<a href="Main.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Accueil</a>
+<a class="on" href="Actualites.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5zM17 8h3v9a2 2 0 0 1-2 2M8 9h5M8 13h5"/></svg>Actualités et annonces</a>
+<a href="Documents.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Partage de données</a>
+<a href="Outils.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14"/></svg>Outils informatiques</a>
+<a href="Applications.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v14H4zM4 9h16M8 13h3"/></svg>Applications DSSI</a>
+</nav>
+<nav class="nav" aria-label="Administration" style="display:flex;gap:0">
+<a href="Admin.dc.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Administration</a>
+</nav>
+</div>
+<div style="display:flex;margin-bottom:-16px">
+<div style="display:flex">
+<nav class="nav" aria-label="Modules complémentaires" style="display:flex;gap:0">
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v1M10 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6M20 19v-1a3 3 0 0 0-2-2.8M16 5.2a3 3 0 0 1 0 5.6"/></svg>Annuaire des agents</a>
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4z"/></svg>Support informatique</a>
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>Réservation de salles</a>
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-5 9 5-9 5zM7 11.5V16c0 1 2.2 2.5 5 2.5s5-1.5 5-2.5v-4.5"/></svg>Formations</a>
+<a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5M12 17h.01"/></svg>Foire aux questions</a>
+</nav>
+</div>
+</div>
+</div>
+<div class="spacer" style="flex:1 1 0" aria-hidden="true"></div>
+</aside>
+
+<div style="min-width:0;display:flex;flex-direction:column">
+<header style="display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:16px 32px;background:#fff;border-bottom:1px solid #DDE3DA">
+<label style="flex:1 1 320px;display:flex;align-items:center;gap:10px;border:1px solid #C9D2C8;border-radius:10px;padding:0 14px;min-height:44px;background:#F4F6F2;color:#5A675F"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg><input type="search" aria-label="Recherche" placeholder="Rechercher un document, un outil, une actualité…" style="flex:1;min-width:0;border:0;background:transparent;font:inherit;font-size:15px;outline:none;color:#17211B"></label>
+<button aria-label="Notifications" style="width:44px;height:44px;border-radius:10px;border:1px solid #C9D2C8;background:#fff;color:#17211B;display:flex;align-items:center;justify-content:center;cursor:pointer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></button>
+<div style="display:flex;align-items:center;gap:10px">
+<div style="width:40px;height:40px;border-radius:50%;background:#0E5A3A;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px">PN</div>
+<div style="display:flex;flex-direction:column;line-height:1.3"><span style="font-weight:600;font-size:14px">Prénom NOM</span><span style="font-size:12px;color:#5A675F">Agent · [Direction]</span></div>
+</div>
+</header>
+
+<main style="padding:32px;display:flex;flex-direction:column;gap:24px">
+<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:4px">
+<h1 style="margin:0;font-size:30px;line-height:1.2">Actualités et annonces</h1>
+<p style="margin:0;color:#5A675F;font-size:16px">Notes de service, communications internes et événements du ministère.</p>
+</div>
+<a class="btn" href="#publier">Nouvelle publication</a>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:10px" role="group" aria-label="Filtrer par catégorie">
+<button class="chip on">Toutes</button>
+<button class="chip">Notes de service</button>
+<button class="chip">Ressources humaines</button>
+<button class="chip">Informatique</button>
+<button class="chip">Événements</button>
+<button class="chip">Marchés et achats</button>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start">
+<div style="flex:2 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px">
+<article class="card" style="padding:28px;display:flex;flex-direction:column;gap:12px;border-left:6px solid #D9A520">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span class="pill" style="background:#FFF1C2;color:#5B4506">Épinglée</span><span class="pill">Note de service</span></div>
+<h2 style="margin:0;font-size:24px;line-height:1.3">Note de service n°[XX] : [objet de la note]</h2>
+<p style="margin:0;font-size:16px;line-height:1.6;color:#2E3A33">[Résumé de la note en deux ou trois phrases : contexte, agents concernés, date d’application. Le texte complet et les pièces jointes sont disponibles dans la publication.]</p>
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:4px">
+<span style="font-size:13px;color:#5A675F">5 novembre 2026 · [Direction] · 1 pièce jointe</span>
+<a class="btn" href="#">Lire la publication</a>
+</div>
+</article>
+
+<sc-for list="{{articles}}" as="a" hint-placeholder-count="4">
+<article class="card row" style="padding:22px 24px;display:flex;flex-direction:column;gap:8px">
+<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center"><span class="pill">{{a.tag}}</span><span style="font-size:13px;color:#5A675F">{{a.meta}}</span></div>
+<h3 style="margin:0;font-size:18px;line-height:1.35">{{a.title}}</h3>
+<p style="margin:0;font-size:15px;line-height:1.55;color:#2E3A33">{{a.excerpt}}</p>
+</article>
+</sc-for>
+</div>
+
+<div style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:24px">
+<section id="publier" class="card" style="padding:24px;display:flex;flex-direction:column;gap:14px">
+<h2 style="margin:0;font-size:18px">Publier une actualité</h2>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Titre<input class="field" type="text" placeholder="Titre de la publication"></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Catégorie<select class="field"><option>Note de service</option><option>Ressources humaines</option><option>Informatique</option><option>Événements</option></select></label>
+<label style="display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600">Contenu<textarea class="field" rows="4" placeholder="Rédigez votre message…" style="resize:vertical"></textarea></label>
+<label style="display:flex;align-items:center;gap:10px;font-size:14px;min-height:44px"><input type="checkbox" style="width:20px;height:20px">Épingler en haut de l’accueil</label>
+<div style="display:flex;flex-wrap:wrap;gap:10px"><button class="btn">Soumettre pour validation</button></div>
+<p style="margin:0;font-size:13px;color:#5A675F;line-height:1.5">Les publications passent par la validation du responsable de communication avant diffusion.</p>
+</section>
+<section class="card" style="padding:24px;display:flex;flex-direction:column;gap:10px">
+<h2 style="margin:0;font-size:18px">Catégories</h2>
+<sc-for list="{{cats}}" as="c" hint-placeholder-count="5">
+<a class="row" href="#" style="display:flex;align-items:center;justify-content:space-between;min-height:44px;padding:0 10px;border-radius:8px;text-decoration:none;color:#17211B;font-size:15px"><span>{{c}}</span><span aria-hidden="true" style="color:#5A675F">›</span></a>
+</sc-for>
+</section>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":1000}}'>
+class Component extends DCLogic {
+renderVals() {
+const open = !!(this.state && this.state.menuOpen);
+return {
+menuOpen: open,
+toggleMenu: () => this.setState({ menuOpen: !open }),
+articles: [
+{ tag: "Informatique", meta: "4 novembre 2026 · DSSI", title: "Mise à jour de la politique d’usage du matériel informatique", excerpt: "Rappel des règles d’utilisation des postes de travail, des supports amovibles et des accès distants pour tous les agents." },
+{ tag: "Ressources humaines", meta: "3 novembre 2026 · Direction des ressources humaines", title: "Calendrier de la campagne d’évaluation des agents", excerpt: "Les dates clés de la campagne et les documents à remettre à votre supérieur hiérarchique sont désormais disponibles." },
+{ tag: "Événements", meta: "2 novembre 2026 · DSSI", title: "Atelier de sensibilisation à la cybersécurité", excerpt: "Une session pratique sur les bons réflexes face à l’hameçonnage, ouverte à tous les agents sur inscription." },
+{ tag: "Marchés et achats", meta: "30 octobre 2026 · [Direction]", title: "Avis d’information sur les marchés en cours", excerpt: "Le point sur les procédures de passation en cours et les contacts par direction." }
+],
+cats: ["Notes de service", "Ressources humaines", "Informatique", "Événements", "Marchés et achats"]
+};
+}
+}
+</script>
+</body>
+</html>
