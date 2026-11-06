@@ -18,6 +18,31 @@ export class HomeBlockRegistry {
   private readonly log = new Logger('Accueil');
   private readonly providers = new Map<string, HomeBlockProvider>();
 
+  private readonly actions: {
+    module: string;
+    id: string;
+    label: string;
+    route: string;
+    permission: string;
+  }[] = [];
+
+  /**
+   * Bouton d'action en tête de l'accueil (« Publier une actualité ») : un module l'inscrit avec le droit requis ;
+   * l'accueil ne l'affiche qu'aux utilisateurs qui détiennent ce droit, et seulement si le module est actif.
+   */
+  registerAction(
+    moduleId: string,
+    action: { id: string; label: string; route: string; permission: string },
+  ): void {
+    this.actions.push({ module: moduleId, ...action });
+  }
+
+  actionsFor(moduleIds: Set<string>, permissions: string[]) {
+    return this.actions
+      .filter((a) => moduleIds.has(a.module) && permissions.includes(a.permission))
+      .map(({ module, id, label, route }) => ({ id: `${module}.${id}`, label, route }));
+  }
+
   register(moduleId: string, blockId: string, provider: HomeBlockProvider): void {
     const key = `${moduleId}.${blockId}`;
     if (this.providers.has(key)) throw new Error(`Bloc d'accueil déjà inscrit : « ${key} ».`);

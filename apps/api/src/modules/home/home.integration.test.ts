@@ -57,6 +57,7 @@ describe.skipIf(!TEST_DATABASE_URL)('page d’accueil (EF-10 à EF-14)', () => {
   const home = async (s: Session) =>
     (await s.agent.get('/api/home').expect(200)).body as {
       greeting: { firstName: string };
+      actions: { id: string; label: string; route: string }[];
       quickLinks: { id: string; name: string; route: string; description: string | null }[];
       blocks: Block[];
     };
@@ -170,6 +171,26 @@ describe.skipIf(!TEST_DATABASE_URL)('page d’accueil (EF-10 à EF-14)', () => {
       await send(editor1, 'put', '/home/quick-links', { moduleIds: ['news'] }).expect(403);
       await agent.agent.get('/api/home/quick-links').expect(403);
       await agent.agent.put('/api/home/quick-links').send({ moduleIds: [] }).expect(403); // sans jeton CSRF non plus
+    });
+  });
+
+  describe('actions d’accueil', () => {
+    it('« Publier une actualité » n’est proposé qu’à ceux qui peuvent rédiger, tant que le module est actif', async () => {
+      const expected = {
+        id: 'news.publish',
+        label: 'Publier une actualité',
+        route: '/actualites/nouvelle',
+      };
+      expect((await home(contributor)).actions).toEqual([expected]);
+      expect((await home(editor1)).actions).toEqual([expected]);
+      expect((await home(agent)).actions).toEqual([]);
+
+      await send(admin, 'patch', '/admin/modules/news', { enabled: false }).expect(200);
+      try {
+        expect((await home(contributor)).actions).toEqual([]);
+      } finally {
+        await send(admin, 'patch', '/admin/modules/news', { enabled: true }).expect(200);
+      }
     });
   });
 

@@ -80,6 +80,7 @@ export class HomeService {
 
     return {
       greeting: { firstName: user.firstName },
+      actions: this.blocks.actionsFor(visibleIds, user.permissions),
       quickLinks: await this.quickLinks(visible),
       blocks,
     };

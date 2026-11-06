@@ -104,6 +104,12 @@ export class NewsService implements OnModuleInit {
     this.runner.every(RELEASE_JOB, 30_000);
     this.runner.every(ARCHIVE_JOB, 10 * 60_000);
     // Blocs de l'accueil déclarés dans le manifeste (EF-10, EF-12, EF-13).
+    this.home.registerAction('news', {
+      id: 'publish',
+      label: 'Publier une actualité',
+      route: '/actualites/nouvelle',
+      permission: 'news.submit',
+    });
     this.home.register('news', 'pinned', () => this.pinned());
     this.home.register('news', 'recent-news', () => this.recent(5));
     this.home.register('news', 'agenda', () => this.events.upcoming(5));
