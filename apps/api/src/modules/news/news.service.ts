@@ -11,10 +11,12 @@ import { AuditService } from '../../core/audit/audit.service.js';
 import { PRISMA } from '../../core/database/database.module.js';
 import type { PrismaClient } from '../../core/database/prisma-client.js';
 import { JobQueue } from '../../core/jobs/job-queue.service.js';
+import { HomeBlockRegistry } from '../../core/home/home-block.registry.js';
 import { JobRunner } from '../../core/jobs/job-runner.service.js';
 import { NotificationService } from '../../core/notifications/notification.service.js';
 import type { NewsPost } from '../../generated/prisma/client.js';
 import { CategoriesService } from './categories.service.js';
+import { EventsService } from './events.service.js';
 import { excerptOf, sanitizeBody, toPlainText } from './sanitize.js';
 import { abilities, check, isLockedNote, type Action, type NewsStatus } from './workflow.js';
 
@@ -92,6 +94,8 @@ export class NewsService implements OnModuleInit {
     @Inject(JobQueue) private readonly jobs: JobQueue,
     @Inject(JobRunner) private readonly runner: JobRunner,
     @Inject(CategoriesService) private readonly categories: CategoriesService,
+    @Inject(HomeBlockRegistry) private readonly home: HomeBlockRegistry,
+    @Inject(EventsService) private readonly events: EventsService,
   ) {}
 
   onModuleInit() {
@@ -99,6 +103,10 @@ export class NewsService implements OnModuleInit {
     this.jobs.register(ARCHIVE_JOB, async () => void (await this.archiveExpired()));
     this.runner.every(RELEASE_JOB, 30_000);
     this.runner.every(ARCHIVE_JOB, 10 * 60_000);
+    // Blocs de l'accueil déclarés dans le manifeste (EF-10, EF-12, EF-13).
+    this.home.register('news', 'pinned', () => this.pinned());
+    this.home.register('news', 'recent-news', () => this.recent(5));
+    this.home.register('news', 'agenda', () => this.events.upcoming(5));
   }
 
   // ------------------------------------------------------------------ présentation
