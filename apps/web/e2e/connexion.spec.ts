@@ -37,7 +37,7 @@ test.describe('connexion (API simulée)', () => {
     await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('Nouveau-mot-de-passe-34');
     await page.getByLabel('Confirmer le nouveau mot de passe').fill('Nouveau-mot-de-passe-34');
     await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour, Awa');
   });
 
   test('la déconnexion ramène à l’écran de connexion', async ({ page }) => {
@@ -62,6 +62,6 @@ test.describe('connexion (API simulée)', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.type(GOOD_PASSWORD);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour, Awa');
   });
 });

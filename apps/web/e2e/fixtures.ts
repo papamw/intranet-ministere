@@ -1,8 +1,40 @@
 import type { Page } from '@playwright/test';
-import { ADMIN_MENU, ADMIN_PROFILE } from '../src/test/fixtures';
+import { ADMIN_MENU, ADMIN_PROFILE, HOME_DATA } from '../src/test/fixtures';
+import { newsBackend } from './fakeNews';
 import { ADMIN_DATA } from '../src/test/adminFixtures';
 
 export const GOOD_PASSWORD = 'Un-bon-mot-de-passe-12';
+
+/** Droits de l'utilisateur simulé : administrateur et éditeur, pour exercer tous les écrans. */
+const PERMISSIONS = [
+  'core.modules.manage',
+  'home.read',
+  'home.manage',
+  'news.read',
+  'news.submit',
+  'news.publish',
+  'news.manage',
+];
+
+const notificationsSeed = () => [
+  {
+    id: 'n-1',
+    type: 'news.published',
+    content: 'Nouvelle annonce : « Mise à jour de la politique d’usage du matériel informatique »',
+    link: '/actualites/p-1',
+    read: false,
+    createdAt: '2026-11-05T09:30:00.000Z',
+  },
+  {
+    id: 'n-2',
+    type: 'news.submitted',
+    content:
+      '« Atelier de sensibilisation à la cybersécurité » est soumise à validation par Moussa Fall.',
+    link: '/actualites/s-1',
+    read: true,
+    createdAt: '2026-11-05T08:00:00.000Z',
+  },
+];
 
 /**
  * Simule l'API pour tester l'interface seule (le parcours avec la vraie API est dans fullstack.spec.ts).
@@ -24,7 +56,13 @@ export async function mockApi(
       ...m,
       enabled: m.comingSoon ? false : !state.disabled.has(m.id),
     }));
-  const profile = () => ({ ...ADMIN_PROFILE, mustChangePassword: state.mustChangePassword });
+  const profile = () => ({
+    ...ADMIN_PROFILE,
+    permissions: PERMISSIONS,
+    mustChangePassword: state.mustChangePassword,
+  });
+  const news = newsBackend();
+  let notifications = notificationsSeed();
   const json = (status: number, body: unknown) => ({
     status,
     contentType: 'application/json',
@@ -34,6 +72,28 @@ export async function mockApi(
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     const key = `${route.request().method()} ${pathname.replace(/^\/api/, '')}`;
+    const apiPath = pathname.replace(/^\/api/, '');
+    const url = new URL(route.request().url());
+    const method = route.request().method();
+    // Module Actualités : faux serveur à états.
+    if (apiPath.startsWith('/news') && state.authenticated) {
+      const body =
+        method === 'GET'
+          ? null
+          : (route.request().postDataJSON() as Record<string, unknown> | null);
+      const result = news(method, apiPath, url.searchParams, body);
+      if (result)
+        return result[0] === 204
+          ? route.fulfill({ status: 204 })
+          : route.fulfill(json(result[0], result[1]));
+    }
+    const readNotification = /^POST \/notifications\/([^/]+)\/read$/.exec(`${method} ${apiPath}`);
+    if (readNotification) {
+      notifications = notifications.map((n) =>
+        n.id === readNotification[1] ? { ...n, read: true } : n,
+      );
+      return route.fulfill({ status: 204 });
+    }
     const moduleMatch = /^PATCH \/admin\/modules\/([a-z-]+)$/.exec(key);
     if (moduleMatch) {
       const id = moduleMatch[1]!;
@@ -73,6 +133,21 @@ export async function mockApi(
         return state.authenticated
           ? route.fulfill(json(200, { items: menu() }))
           : route.fulfill(json(401, { message: 'Connexion requise.' }));
+      case 'GET /home':
+        return route.fulfill(json(200, HOME_DATA));
+      case 'GET /notifications':
+        return route.fulfill(
+          json(200, {
+            items: notifications,
+            total: notifications.length,
+            unread: notifications.filter((n) => !n.read).length,
+            page: 1,
+            pageSize: 10,
+          }),
+        );
+      case 'POST /notifications/read-all':
+        notifications = notifications.map((n) => ({ ...n, read: true }));
+        return route.fulfill({ status: 204 });
       case 'GET /admin/modules':
         return route.fulfill(json(200, { items: modules() }));
       case 'GET /admin/roles':

@@ -112,3 +112,63 @@ test('@a11y axe-core sans erreur : formulaire utilisateur et configuration de mo
     .analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
 });
+
+for (const [name, path] of [
+  ['accueil', '/'],
+  ['liste', '/actualites'],
+  ['lecture', '/actualites/p-1'],
+  ['lecture d’une soumission (actions éditeur)', '/actualites/s-1'],
+  ['mes publications', '/actualites/mes-publications'],
+  ['à valider', '/actualites/a-valider'],
+  ['agenda', '/actualites/agenda'],
+  ['catégories', '/actualites/categories'],
+] as const) {
+  test(`@a11y axe-core sans erreur : actualités, ${name}`, async ({ page }) => {
+    await mockApi(page);
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(page.getByText('Chargement…')).toHaveCount(0);
+    const results = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+  });
+}
+
+test('@a11y axe-core sans erreur : éditeur de texte riche, formulaire et panneaux', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/actualites/nouvelle');
+  await expect(page.getByRole('textbox', { name: 'Texte de la publication' })).toBeVisible();
+  let results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+
+  await page.getByRole('button', { name: 'Enregistrer le brouillon' }).click(); // erreurs de validation affichées
+  await expect(page.getByText('Champ requis').first()).toBeVisible();
+  results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+
+  await page.goto('/actualites/s-1');
+  await page.getByRole('button', { name: 'Refuser' }).click();
+  await expect(page.getByRole('form', { name: 'Refuser' })).toBeVisible();
+  results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});
+
+test('@a11y axe-core sans erreur : cloche de notifications ouverte', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: /Notifications/ }).click();
+  await expect(page.getByRole('heading', { level: 2, name: 'Notifications' })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});

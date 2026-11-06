@@ -70,7 +70,7 @@ test.describe('gabarit — ordinateur', () => {
       ['Outils informatiques', 'Outils informatiques'],
       ['Applications DSSI', 'Applications DSSI'],
       ['Administration', 'Administration des modules'],
-      ['Accueil', 'Accueil'],
+      ['Accueil', 'Bonjour, Awa'],
     ] as const) {
       await page.getByRole('link', { name, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
