@@ -2,6 +2,7 @@ import { vi } from 'vitest';
 
 export interface MockRequest {
   method: string;
+  query: URLSearchParams;
   body: Record<string, unknown> | undefined;
   headers: Headers;
 }
@@ -15,9 +16,10 @@ export function mockApi(handlers: Record<string, MockHandler>) {
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
       const method = (init.method ?? 'GET').toUpperCase();
-      const path = url.replace(/^\/api/, '');
+      const [path = '', search = ''] = url.replace(/^\/api/, '').split('?');
       const req: MockRequest = {
         method,
+        query: new URLSearchParams(search),
         body: init.body ? JSON.parse(String(init.body)) : undefined,
         headers: new Headers(init.headers),
       };
