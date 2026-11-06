@@ -45,8 +45,26 @@ utilisateurs du rôle.
 
 Aucune route n'écrit ni ne modifie le journal (écriture seule, déclencheur SQL). L'export CSV (EF-64) est prévu en phase 5.
 
+## Interface (apps/web/src/modules/admin)
+
+Page du module « Administration », chargée à la demande (`/admin`, sous-routes `/admin/utilisateurs`, `/admin/roles`,
+`/admin/journal`) :
+
+- **Modules** : reprend la maquette (architecture de la plateforme, modules installés avec version et « Visible par »,
+  interrupteur « Activé », « Configurer » pour les rôles destinataires, carte « Rôles et accès »). Activer ou désactiver
+  un module recharge le menu aussitôt, sans recharger la page. Les modules du noyau et les emplacements « bientôt
+  disponible » sont verrouillés, avec la raison annoncée aux lecteurs d'écran.
+- **Utilisateurs** : tableau avec recherche, filtres (rôle, état) et pagination par 25 ; création ; modification,
+  désactivation (case « Compte actif »), déblocage ; réinitialisation du mot de passe en deux temps, le mot de passe
+  provisoire n'étant affiché qu'une fois (avec un bouton « Copier »).
+- **Rôles et accès** : permissions groupées par module, enregistrement par rôle ; les permissions du noyau de
+  l'administrateur sont verrouillées.
+- **Journal d'audit** : filtres par action et par dates, actions traduites en français, détails dépliables.
+
+Formulaires accessibles (étiquettes visibles, erreurs reliées aux champs, focus placé sur le titre du panneau ouvert),
+états dits en toutes lettres (jamais par la seule couleur), tableaux défilant dans leur cadre sur téléphone.
+
 ## Reste à faire
 
-- Page Administration de l'interface : modules, utilisateurs, rôles, journal.
 - Import CSV des utilisateurs (EF-62, phase 5) ; export CSV du journal (EF-64, phase 5).
 - Gestion des directions (ajout, renommage) avec les espaces documentaires (EF-30, phase 3).
