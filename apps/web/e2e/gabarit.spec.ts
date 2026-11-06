@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test';
+import { mockApi } from './fixtures';
+
+test.beforeEach(async ({ page }) => {
+  await mockApi(page);
+});
 
 const ROUTES = ['/', '/actualites', '/documents', '/outils', '/applications', '/admin'];
 
