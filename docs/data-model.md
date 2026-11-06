@@ -1,6 +1,6 @@
 # Modèle de données du noyau (phase 1)
 
-Source de vérité : `apps/api/prisma/schema.prisma` ; migrations dans `apps/api/prisma/migrations/`.
+Source de vérité : `apps/api/prisma/schema/` (`base.prisma`, `core.prisma` ; les tables d'un module dans `modules/<id>.prisma`) ; migrations dans `apps/api/prisma/migrations/`.
 Conventions (AD-02, AD-03) : noms en anglais, tables en `snake_case`, UUID, `created_at` / `updated_at`
 en `timestamptz`, tables d'un module préfixées de son nom (elles arrivent avec le module).
 

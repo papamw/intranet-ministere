@@ -4,6 +4,7 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 
 - `docs/cahier-des-charges.md` : cahier des charges complet (exigences, plan en 8 phases, recette).
 - `docs/maquette/` : maquette de référence (voir `LISEZMOI.md` dans ce dossier).
+- `docs/modules.md` : mécanisme de modules, `npm run new:module`.
 - `docs/auth.md` : authentification, sessions, CSRF, droits.
 - `docs/data-model.md` : modèle de données du noyau.
 - `docs/architecture.md` : décisions d'architecture (AD-01 à AD-10).
@@ -35,6 +36,7 @@ docker compose -f deploy/docker-compose.dev.yml up   # interface sur http://loca
 | `npm test`                                  | tests unitaires (Vitest)                                          |
 | `npm run test:e2e`                          | bout en bout (Playwright ; première fois : `npx playwright install chromium` dans `apps/web`) |
 | `npm run test:a11y`                         | accessibilité (axe-core, six pages à 1440 px et 390 px)           |
+| `npm run new:module <id>`                   | génère le squelette d'un module (voir `docs/modules.md`)           |
 | `npm run lint && npm run typecheck`         | qualité (ESLint, Prettier, couleurs en dur, ressources externes)  |
 | `npm run ci`                                | lint, typecheck, tests, build, audit des dépendances              |
 
