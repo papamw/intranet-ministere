@@ -4,7 +4,35 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 
 - `docs/cahier-des-charges.md` : cahier des charges complet (exigences, plan en 8 phases, recette).
 - `docs/maquette/` : maquette de référence (voir `LISEZMOI.md` dans ce dossier).
+- `docs/phase-0.md` : bilan de la phase 0 et reste à faire.
 - `CLAUDE.md` : consignes lues par Claude Code à chaque session.
 
-## Démarrer avec Claude Code
-Ouvrir un terminal dans ce dossier, lancer `claude`, puis envoyer le contenu de `PREMIER-MESSAGE.md`.
+## Structure
+
+```
+apps/api/               NestJS (squelette : GET /api/health)
+apps/web/               React + Vite : gabarit, onglets en briques, six pages vides
+packages/design-tokens/ couleurs, police, logo : seul endroit à modifier pour l'identité visuelle
+packages/shared/        types partagés API / interface
+deploy/                 Docker Compose (dev et déploiement), Nginx, guide d'installation
+scripts/                contrôles automatiques des règles du projet
+```
+
+## Démarrer
+
+```bash
+npm install
+docker compose -f deploy/docker-compose.dev.yml up   # interface sur http://localhost:5173
+```
+
+## Commandes
+
+| Commande                                    | Rôle                                                              |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `npm test`                                  | tests unitaires (Vitest)                                          |
+| `npm run test:e2e`                          | bout en bout (Playwright ; première fois : `npx playwright install chromium` dans `apps/web`) |
+| `npm run test:a11y`                         | accessibilité (axe-core, six pages à 1440 px et 390 px)           |
+| `npm run lint && npm run typecheck`         | qualité (ESLint, Prettier, couleurs en dur, ressources externes)  |
+| `npm run ci`                                | lint, typecheck, tests, build, audit des dépendances              |
+
+L'intégration continue (`.github/workflows/ci.yml`) exécute ces mêmes commandes, plus la construction des images Docker.
