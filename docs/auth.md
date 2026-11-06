@@ -66,8 +66,31 @@ un secret ou un hachage avant l'écriture (ES-09).
 | `SESSION_MAX_HOURS` | durée absolue maximale d'une session                                           | `12`                      |
 | `ALLOWED_ORIGINS` | origines supplémentaires autorisées, séparées par des virgules                   | aucune                    |
 
+## Interface (apps/web)
+
+| Élément | Fichier | Rôle |
+| ------- | ------- | ---- |
+| Client API | `core/api/client.ts` | `fetch` avec cookie, jeton CSRF joint aux requêtes qui modifient des données, erreurs typées (`ApiError`), alerte de session expirée |
+| Contexte | `core/auth/AuthContext.tsx` | état `loading` / `anonymous` / `authenticated`, `login`, `logout`, `changePassword` |
+| Garde | `core/auth/RequireAuth.tsx` | sans session → `/connexion` ; mot de passe provisoire → `/mot-de-passe` (le serveur applique les mêmes règles) |
+| Pages | `LoginPage.tsx`, `ChangePasswordPage.tsx` | formulaires accessibles : étiquettes visibles, erreurs annoncées (`role="alert"`), cibles de 44 px, clavier seul |
+| Menu | `core/nav/useMenu.ts`, `ModuleRoutes.tsx` | onglets construits depuis `GET /api/menu` ; une route par module activé ; page de module chargée à la demande (`src/modules/<id>/page.tsx`) |
+| Profil | `core/layout/UserMenu.tsx` | « Prénom NOM », rôle · direction, changement de mot de passe, déconnexion (EF-07) |
+| Textes | `i18n/fr.ts` | textes français isolés (ENF-07) |
+
+Une session expirée (401 sur une requête authentifiée) ramène à la connexion avec un message.
+
+## Tests de l'interface
+
+- `npm test` : client API, parcours de connexion, mot de passe provisoire, menu, déconnexion (API simulée).
+- `npm run test:e2e` et `npm run test:a11y` : Playwright avec l'API simulée (`e2e/fixtures.ts`), axe-core compris sur les pages de connexion.
+- `npm run test:fullstack` : crée une pile Docker jetable (Nginx, API, PostgreSQL), un administrateur, puis déroule le
+  parcours réel (connexion, changement du mot de passe provisoire, menu venu de l'API, désactivation d'un module sans
+  redémarrage, déconnexion). Il a déjà trouvé un défaut que les tests simulés ne voyaient pas : Nginx doit transmettre
+  l'en-tête `Host` avec son port (`$http_host`), sinon le contrôle `Origin` refuse les connexions sur un port non standard.
+
 ## Reste à faire
 
 - Gestion des utilisateurs, réinitialisation par l'administrateur, import CSV (EF-62) ; gestion des rôles (EF-63).
 - Limitation de débit par IP (ES-08, phase 6) ; purge des sessions expirées (tâche de fond).
-- Interface de connexion et de changement de mot de passe (page web), puis `GET /api/menu`.
+- Page Administration (modules, rôles, utilisateurs) et page d'accueil réelle.
