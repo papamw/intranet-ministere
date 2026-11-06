@@ -234,3 +234,20 @@ model Notification {
   @@index([userId, readAt, createdAt(sort: Desc)])
   @@map("notifications")
 }
+
+/// Catégorie partagée par les modules (actualités, outils, applications), gérée par l'administrateur (EF-20).
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  /// Module concerné : `news`, `tool`, `application`.
+  kind      String
+  name      String
+  sortOrder Int      @default(0) @map("sort_order")
+  /// Les publications de cette catégorie reçoivent un numéro par année (notes de service, EF-24).
+  numbered  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([kind, name])
+  @@index([kind, sortOrder])
+  @@map("categories")
+}
