@@ -37,10 +37,11 @@ model User {
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  roles      UserRole[]
-  sessions   Session[]
-  auditLogs  AuditLog[]
+  department    Department?    @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  roles         UserRole[]
+  sessions      Session[]
+  auditLogs     AuditLog[]
+  notifications Notification[]
 
   @@index([departmentId])
   @@index([lastName, firstName])
@@ -213,4 +214,23 @@ model Job {
   @@index([status, runAt])
   @@index([type, status])
   @@map("jobs")
+}
+
+/// Notification d'un utilisateur (EF-05) : une ligne par destinataire. Le type est déclaré par le manifeste
+/// d'un module (`notificationTypes`), sous la forme `<module>.<événement>`.
+model Notification {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  content   String
+  /// Adresse interne ouverte au clic (par exemple `/actualites/<id>`).
+  link      String?
+  /// Vide tant que la notification n'est pas lue.
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
 }
