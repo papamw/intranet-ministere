@@ -59,3 +59,8 @@ Conséquences sur le plan :
 ## Démarrage
 
 La phase 2 démarre après la validation des phases 0 et 1 (PR 1 et PR 2) : le code partira de `main` une fois la phase 1 fusionnée.
+
+## Avancement et révisions
+
+- **Étape 1 (noyau) faite** : file de tâches avec exécuteur, notifications (service et routes), manifeste et contrat du noyau 1.1.0. Voir `docs/jobs-notifications.md`.
+- **Révision : pas d'`EventBus` en phase 2.** Les notifications sont émises explicitement par le module (`NotificationService`, noyau), et aucun module n'a encore besoin d'écouter les événements d'un autre. Un noyau qui écouterait `news.published` connaîtrait un module par son nom (EM-01). Le bus sera ajouté au premier vrai besoin entre deux modules, sous une version mineure du contrat.

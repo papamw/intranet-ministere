@@ -34,6 +34,7 @@ erDiagram
 | `module_roles`     | Rôles destinataires d'un module (« Visible par »)                                          | EF-60                |
 | `audit_log`        | Journal d'audit en écriture seule                                                          | EF-06, ES-09         |
 | `settings`         | Paramètres du noyau (clé / valeur JSON)                                                    | EF-65                |
+| `notifications`    | Une ligne par destinataire : type, contenu, lien, lue le                                   | EF-05                |
 | `jobs`             | File de tâches de fond durable (`FOR UPDATE SKIP LOCKED`)                                  | AD-05                |
 
 ## Garanties portées par la base
@@ -52,6 +53,10 @@ erDiagram
 Les modules, eux, s'inscrivent au démarrage depuis leur manifeste (pas de seed).
 
 À confirmer par la DSSI : liste des directions, types de fichiers autorisés par défaut.
+
+## Ajoutée en phase 2
+
+`notifications` (migration `notifications`), voir `docs/jobs-notifications.md`.
 
 ## Tables à venir avec leur module
 
