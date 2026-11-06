@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import argon2 from 'argon2';
 
@@ -21,6 +22,11 @@ export class PasswordService {
     } catch {
       return false;
     }
+  }
+
+  /** Mot de passe provisoire aléatoire (20 caractères), à communiquer une seule fois (EF-02). */
+  generateProvisional(): string {
+    return randomBytes(15).toString('base64url');
   }
 
   /** Dépense le même temps qu'une vérification réelle, pour ne pas révéler qu'un identifiant n'existe pas. */
