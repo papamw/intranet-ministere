@@ -2,7 +2,8 @@
 
 Espaces documentaires par direction, dossiers, niveaux d'accès par fichier, versions et corbeille (EF-30 à EF-37).
 
-- **État** : API réalisée (phase 3) ; interface en cours.
+- **État** : API et interface réalisées (phase 3). Interface : `apps/web/src/modules/documents/` (bibliothèque,
+  fiche d'un fichier, « Mes fichiers », corbeille, bloc d'accueil « Documents récents »).
 - **Route de l'interface** : `/documents` ; routes de l'API sous `/api/documents/`.
 - **Droits** :
   - `documents.read` : tous les rôles — consulter, télécharger selon le niveau d'accès ;

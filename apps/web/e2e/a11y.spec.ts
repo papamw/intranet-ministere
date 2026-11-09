@@ -2,7 +2,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { mockApi } from './fixtures';
 
-const ROUTES = ['/', '/actualites', '/documents', '/outils', '/applications', '/admin'];
+const ROUTES = [
+  '/',
+  '/actualites',
+  '/documents',
+  '/documents/espaces/s-dr',
+  '/documents/fichiers/f-1',
+  '/documents/mes-fichiers',
+  '/documents/corbeille',
+  '/outils',
+  '/applications',
+  '/admin',
+];
 
 for (const route of ROUTES) {
   test(`@a11y axe-core sans erreur : ${route}`, async ({ page }) => {
@@ -167,6 +178,34 @@ test('@a11y axe-core sans erreur : cloche de notifications ouverte', async ({ pa
   await page.goto('/');
   await page.getByRole('button', { name: /Notifications/ }).click();
   await expect(page.getByRole('heading', { level: 2, name: 'Notifications' })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});
+
+test('@a11y axe-core sans erreur : dépôt avec liste nommée ouverte', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/documents/espaces/s-dr');
+  const drop = page.locator('#deposer');
+  await drop.getByLabel('Fichiers à déposer').setInputFiles({
+    name: 'Note.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4'),
+  });
+  await drop.getByRole('radio', { name: /Restreint/ }).check();
+  await drop.getByLabel('Rechercher un agent').fill('fat');
+  await expect(drop.getByRole('button', { name: 'Ajouter Fatou Ndiaye' })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});
+
+test('@a11y axe-core sans erreur : Partage de données sans connexion', async ({ page }) => {
+  await mockApi(page, { authenticated: false });
+  await page.goto('/documents/espaces/s-dr');
+  await expect(page.getByRole('link', { name: 'Se connecter' })).toBeVisible();
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();

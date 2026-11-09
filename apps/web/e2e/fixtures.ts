@@ -6,6 +6,7 @@ import {
   VISITOR_HOME,
   VISITOR_MENU,
 } from '../src/test/fixtures';
+import { documentsBackend } from './fakeDocuments';
 import { newsBackend } from './fakeNews';
 import { ADMIN_DATA } from '../src/test/adminFixtures';
 
@@ -20,6 +21,8 @@ const PERMISSIONS = [
   'news.submit',
   'news.publish',
   'news.manage',
+  'documents.read',
+  'documents.upload',
 ];
 
 const notificationsSeed = () => [
@@ -68,6 +71,7 @@ export async function mockApi(
     mustChangePassword: state.mustChangePassword,
   });
   const news = newsBackend();
+  const documents = documentsBackend(() => state.authenticated);
   let notifications = notificationsSeed();
   const json = (status: number, body: unknown) => ({
     status,
@@ -92,6 +96,28 @@ export async function mockApi(
         return result[0] === 204
           ? route.fulfill({ status: 204 })
           : route.fulfill(json(result[0], result[1]));
+    }
+    // Module Partage de données : faux serveur à états (lecture libre comprise).
+    if (apiPath.startsWith('/documents')) {
+      const result = documents(
+        method,
+        apiPath,
+        url.searchParams,
+        method === 'GET' ? null : (route.request().postData() ?? null),
+      );
+      if (result) {
+        if (result[2] === 'file') {
+          return route.fulfill({
+            status: 200,
+            contentType: 'application/pdf',
+            headers: { 'Content-Disposition': 'attachment; filename="document.pdf"' },
+            body: result[1] as Buffer,
+          });
+        }
+        return result[0] === 204
+          ? route.fulfill({ status: 204 })
+          : route.fulfill(json(result[0], result[1]));
+      }
     }
     const readNotification = /^POST \/notifications\/([^/]+)\/read$/.exec(`${method} ${apiPath}`);
     if (readNotification) {
