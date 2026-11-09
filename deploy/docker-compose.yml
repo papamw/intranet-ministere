@@ -25,6 +25,14 @@ services:
     depends_on:
       db: { condition: service_healthy }
 
+  # Antivirus (EF-34) : réseau interne seulement, aucun port publié (ES-12). Mise à jour des signatures sans
+  # accès externe : à décider avant la phase 6 (miroir interne ou import manuel, voir docs/files.md).
+  clamd:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    volumes:
+      - clamdb:/var/lib/clamav
+
   api:
     build: { context: .., dockerfile: deploy/Dockerfile, target: api }
     restart: unless-stopped
@@ -34,6 +42,10 @@ services:
       # Le cookie de session est `Secure` (ES-02) : il exige HTTPS. TLS arrive en phase 6 ;
       # pour un essai en HTTP seulement, mettre COOKIE_SECURE=false dans .env.
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      FILES_DIR: /var/lib/intranet/files
+      CLAMD_HOST: clamd
+    volumes:
+      - files:/var/lib/intranet/files
     depends_on:
       migrate: { condition: service_completed_successfully }
 
@@ -47,3 +59,6 @@ services:
 
 volumes:
   dbdata:
+  # Fichiers déposés (AD-08) : à inclure dans la sauvegarde quotidienne avec la base (ENF-04).
+  files:
+  clamdb:

@@ -4,6 +4,7 @@ import { AccessControlModule } from './core/auth/access-control.module.js';
 import { AuditModule } from './core/audit/audit.module.js';
 import { AuthModule } from './core/auth/auth.module.js';
 import { DatabaseModule } from './core/database/database.module.js';
+import { FilesModule } from './core/files/files.module.js';
 import { HomeBlocksModule } from './core/home/home-block.registry.js';
 import { JobsModule } from './core/jobs/jobs.module.js';
 import { NotificationsModule } from './core/notifications/notifications.module.js';
@@ -30,6 +31,7 @@ export class AppModule {
         JobsModule,
         HomeBlocksModule,
         NotificationsModule,
+        FilesModule,
         AdminModule,
         AccessControlModule,
         ...discovered.flatMap((d) => (d.nestModule ? [d.nestModule] : [])),

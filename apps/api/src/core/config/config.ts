@@ -13,6 +13,13 @@ export interface AppConfig {
   jobsEnabled: boolean;
   /** Délai entre deux relevés de la file, en millisecondes. */
   jobsPollMs: number;
+  /** Racine du stockage des fichiers déposés (AD-08) : un volume Docker en production. */
+  filesDir: string;
+  /** Démon ClamAV (EF-34), sur le réseau interne de Docker seulement (ES-12). */
+  clamdHost: string;
+  clamdPort: number;
+  /** Délai maximal d'une analyse ; au-delà, nouvelle tentative plus tard. */
+  clamdTimeoutMs: number;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -28,6 +35,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     sessionMaxHours: Number(env.SESSION_MAX_HOURS ?? 12),
     jobsEnabled: env.JOBS_ENABLED ? env.JOBS_ENABLED === 'true' : env.NODE_ENV !== 'test',
     jobsPollMs: Number(env.JOBS_POLL_MS ?? 2000),
+    filesDir: env.FILES_DIR ?? (production ? '/var/lib/intranet/files' : 'var/files'),
+    clamdHost: env.CLAMD_HOST ?? 'clamd',
+    clamdPort: Number(env.CLAMD_PORT ?? 3310),
+    clamdTimeoutMs: Number(env.CLAMD_TIMEOUT_MS ?? 120_000),
     allowedOrigins: (env.ALLOWED_ORIGINS ?? '')
       .split(',')
       .map((o) => o.trim())

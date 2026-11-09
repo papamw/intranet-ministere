@@ -26,6 +26,7 @@ export const CORE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], string[]> 
     'core.modules.manage',
     'core.settings.manage',
     'core.audit.read',
+    'core.files.manage',
   ],
 };
 
@@ -43,6 +44,8 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   'ministry.name': 'Ministère des Infrastructures, des Transports Terrestres et Aériens',
   'session.idle_minutes': 30,
   'files.max_size_mb': 100,
+  // Conservation de la quarantaine avant suppression définitive, à confirmer par la DSSI.
+  'files.quarantine_days': 30,
   // Liste blanche de départ (EF-32), à confirmer par la DSSI.
   'files.allowed_extensions': [
     'pdf',
