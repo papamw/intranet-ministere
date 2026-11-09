@@ -55,6 +55,8 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     'txt',
     'csv',
     'zip',
+    'png',
+    'jpg',
   ],
 };
 
