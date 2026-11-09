@@ -1,12 +1,18 @@
-import s from './Toolbar.module.css';
+import { Link, useLocation } from 'react-router-dom';
+import { fr } from '../../i18n/fr';
+import { useOptionalProfile } from '../auth/AuthContext';
+import { LOGIN_PATH } from '../auth/RequireAuth';
 import { NotificationBell } from '../notifications/NotificationBell';
 import { UserMenu } from './UserMenu';
+import s from './Toolbar.module.css';
 
 /**
  * Barre blanche : recherche globale, cloche de notifications, profil.
  * La recherche (EF-04) arrive en phase 5.
  */
 export function Toolbar() {
+  const profile = useOptionalProfile();
+  const location = useLocation();
   return (
     <div className={s.toolbar}>
       <form className={s.search} role="search" onSubmit={(e) => e.preventDefault()}>
@@ -30,8 +36,17 @@ export function Toolbar() {
           placeholder="Rechercher un document, un outil, une actualité…"
         />
       </form>
-      <NotificationBell />
-      <UserMenu />
+      {profile ? (
+        <>
+          <NotificationBell />
+          <UserMenu />
+        </>
+      ) : (
+        // Lecture libre (AD-11) : la connexion sert à agir et à lire ce qui est réservé.
+        <Link className={s.signIn} to={LOGIN_PATH} state={{ from: location.pathname }}>
+          {fr.login.signIn}
+        </Link>
+      )}
     </div>
   );
 }

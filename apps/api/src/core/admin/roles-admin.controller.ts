@@ -15,7 +15,7 @@ import { AuditService } from '../audit/audit.service.js';
 import type { AuthedRequest } from '../auth/auth.types.js';
 import { RequirePermission } from '../auth/decorators.js';
 import { parseBody } from '../auth/schemas.js';
-import { CORE_PERMISSION_NAMES } from '../database/core-data.js';
+import { CORE_PERMISSION_NAMES, isReadPermission, VISITOR_ROLE } from '../database/core-data.js';
 import { PRISMA } from '../database/database.module.js';
 import type { PrismaClient } from '../database/prisma-client.js';
 import { ModuleRegistryService } from '../modules/registry.service.js';
@@ -50,7 +50,7 @@ export class RolesAdminController {
       include: { permissions: true, _count: { select: { users: true } } },
       orderBy: { code: 'asc' },
     });
-    const order = ['agent', 'contributor', 'editor', 'admin'];
+    const order = ['visitor', 'agent', 'contributor', 'editor', 'admin'];
     return {
       items: roles
         .map((r) => ({
@@ -90,6 +90,14 @@ export class RolesAdminController {
     const unknown = wanted.filter((p) => !known.has(p));
     if (unknown.length)
       throw new BadRequestException(`Permission inconnue : ${unknown.join(', ')}.`);
+    if (code === VISITOR_ROLE) {
+      const writes = wanted.filter((p) => !isReadPermission(p));
+      if (writes.length) {
+        throw new BadRequestException(
+          `Le visiteur non connecté ne reçoit que des droits de lecture (refusé : ${writes.join(', ')}).`,
+        );
+      }
+    }
     if (code === 'admin') {
       const missing = CORE_PERMISSION_NAMES.filter((p) => !wanted.includes(p));
       if (missing.length) {

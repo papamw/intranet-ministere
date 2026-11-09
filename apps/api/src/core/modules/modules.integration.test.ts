@@ -192,8 +192,11 @@ describe.skipIf(!TEST_DATABASE_URL)(
     });
 
     describe('menu dynamique GET /api/menu (EF-03)', () => {
-      it('exige une session', async () => {
-        await request(app.getHttpServer()).get('/api/menu').expect(401);
+      it('sans connexion : le menu du visiteur, sans Administration (AD-11)', async () => {
+        const res = await request(app.getHttpServer()).get('/api/menu').expect(200);
+        const ids = (res.body.items as { id: string }[]).map((i) => i.id);
+        expect(ids).toEqual(expect.arrayContaining(['home', 'news', 'documents']));
+        expect(ids).not.toContain('admin');
       });
 
       it('un agent voit les pages principales et les emplacements complémentaires qui le concernent, sans Administration', async () => {

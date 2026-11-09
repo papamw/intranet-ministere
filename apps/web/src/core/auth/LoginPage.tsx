@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { fr } from '../../i18n/fr';
 import { ApiError } from '../api/client';
 import { useAuth } from './AuthContext';
@@ -7,7 +7,7 @@ import { AuthShell, Field, authStyles as s } from './AuthShell';
 import { CHANGE_PASSWORD_PATH } from './RequireAuth';
 
 export function LoginPage() {
-  const { state, login } = useAuth();
+  const { state, login, acknowledgeExpiry } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as { from?: string; expired?: boolean } | null)?.from ?? '/';
@@ -17,6 +17,9 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
+
+  // Le message d'expiration vient de l'adresse : l'état « expiré » peut être levé, pour continuer en visiteur.
+  useEffect(() => acknowledgeExpiry(), [acknowledgeExpiry]);
 
   if (state.status === 'authenticated') {
     return <Navigate to={state.profile.mustChangePassword ? CHANGE_PASSWORD_PATH : from} replace />;
@@ -69,6 +72,7 @@ export function LoginPage() {
           <button className={s.button} type="submit" disabled={busy}>
             {busy ? fr.login.submitting : fr.login.submit}
           </button>
+          <Link to={from}>{fr.login.continueAsVisitor}</Link>
         </div>
       </form>
     </AuthShell>

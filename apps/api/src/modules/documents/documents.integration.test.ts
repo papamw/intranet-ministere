@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Readable } from 'node:stream';
 import type { INestApplication } from '@nestjs/common';
-import type { Response as SupertestResponse } from 'supertest';
+import request, { type Response as SupertestResponse } from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createPrismaClient, type PrismaClient } from '../../core/database/prisma-client.js';
 import { seedCore } from '../../core/database/seed-core.js';
@@ -688,6 +688,93 @@ describe.skipIf(!TEST_DATABASE_URL)('Partage de données (EF-30 à EF-37, ES-03,
       expect(
         await prisma.auditLog.count({ where: { action: 'documents.purged', objectId: f.id } }),
       ).toBe(1);
+    });
+  });
+
+  describe('sans connexion (AD-11)', () => {
+    it('le visiteur lit et télécharge le niveau « Ministère », et rien d’autre', async () => {
+      const open = `Public ${uniq()}.pdf`;
+      const internal = `Interne ${uniq()}.pdf`;
+      const restricted = `Nommé ${uniq()}.pdf`;
+      const restrictedToDept = `Direction nommée ${uniq()}.pdf`;
+      const o = await upload(contribDR, space.dr, fixture('sample.pdf'), open, {
+        accessLevel: 'ministry',
+      }).expect(201);
+      const i = await upload(contribDR, space.dr, fixture('sample.pdf'), internal).expect(201);
+      await upload(contribDR, space.dr, fixture('sample.pdf'), restricted, {
+        accessLevel: 'restricted',
+        restrictedUsers: agentDR.id,
+      }).expect(201);
+      // Droit accordé à une direction : la ligne n'a pas d'agent ; un visiteur sans identifiant ne doit pas la voir.
+      await upload(contribDR, space.dr, fixture('sample.pdf'), restrictedToDept, {
+        accessLevel: 'restricted',
+        restrictedDepartments: dt.id,
+      }).expect(201);
+      await runJobs();
+
+      const anon = request(app.getHttpServer());
+      const spaces = await anon.get('/api/documents/spaces').expect(200);
+      expect(spaces.body.items.every((s: { canContribute: boolean }) => !s.canContribute)).toBe(
+        true,
+      );
+      const list = await anon
+        .get(`/api/documents/spaces/${space.dr}/files?pageSize=100`)
+        .expect(200);
+      const seen = names(list.body);
+      expect(seen).toContain(open);
+      expect(seen).not.toContain(internal);
+      expect(seen).not.toContain(restricted);
+      expect(seen).not.toContain(restrictedToDept);
+      expect(list.body.space.canContribute).toBe(false);
+
+      const detail = await anon.get(`/api/documents/files/${o.body.id}`).expect(200);
+      expect(detail.body.abilities).toMatchObject({
+        download: true,
+        rename: false,
+        delete: false,
+        changeAccess: false,
+      });
+      await anon.get(`/api/documents/files/${o.body.id}/download`).expect(200);
+      const log = await prisma.auditLog.findFirstOrThrow({
+        where: { action: 'documents.downloaded', objectId: o.body.id },
+        orderBy: { occurredAt: 'desc' },
+      });
+      expect(log.userId).toBeNull(); // téléchargement anonyme : tracé sans agent, avec l'adresse IP
+      await anon.get(`/api/documents/files/${i.body.id}`).expect(404);
+      await anon.get(`/api/documents/files/${i.body.id}/download`).expect(404);
+
+      const recent = await anon.get('/api/home').expect(200);
+      const block = recent.body.blocks.find(
+        (b: { id: string }) => b.id === 'documents.recent-documents',
+      );
+      expect(JSON.stringify(block)).not.toContain(internal);
+    });
+
+    it('le visiteur ne dépose, n’organise et ne consulte rien de personnel', async () => {
+      const anon = request(app.getHttpServer());
+      await anon
+        .post(`/api/documents/spaces/${space.dr}/files`)
+        .attach('file', Buffer.from('x'), 'x.txt')
+        .expect(401);
+      await anon.post(`/api/documents/spaces/${space.dr}/folders`).send({ name: 'x' }).expect(401);
+      await anon.get('/api/documents/mine').expect(401);
+      await anon.get('/api/documents/trash').expect(401);
+      await anon.get(`/api/documents/spaces/${space.dr}/name-check?name=x.txt`).expect(401);
+      await anon.get('/api/documents/recipients?q=ab').expect(401);
+    });
+
+    it('l’administrateur referme la lecture libre en retirant le droit au visiteur', async () => {
+      const visitor = await prisma.role.findUniqueOrThrow({ where: { code: 'visitor' } });
+      await prisma.rolePermission.delete({
+        where: { roleId_permission: { roleId: visitor.id, permission: 'documents.read' } },
+      });
+      try {
+        await request(app.getHttpServer()).get('/api/documents/spaces').expect(401);
+      } finally {
+        await prisma.rolePermission.create({
+          data: { roleId: visitor.id, permission: 'documents.read' },
+        });
+      }
     });
   });
 

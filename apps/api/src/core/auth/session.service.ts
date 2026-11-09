@@ -19,6 +19,15 @@ export class SessionService {
     @Inject(SettingsService) private readonly settings: SettingsService,
   ) {}
 
+  /** Permissions du rôle visiteur (AD-11), relues à chaque requête : un retrait par l'administrateur vaut tout de suite. */
+  async visitorPermissions(): Promise<string[]> {
+    const rows = await this.prisma.rolePermission.findMany({
+      where: { role: { code: 'visitor' } },
+      select: { permission: true },
+    });
+    return rows.map((r) => r.permission).filter((p) => p.endsWith('.read'));
+  }
+
   /** Crée une session ; seule l'empreinte du jeton est stockée (AD-07). */
   async create(userId: string, meta: { ipAddress?: string; userAgent?: string }) {
     const token = randomBytes(32).toString('base64url');

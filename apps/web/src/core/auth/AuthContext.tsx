@@ -32,6 +32,8 @@ interface AuthApi {
   login(identifier: string, password: string): Promise<Profile>;
   logout(): Promise<void>;
   changePassword(currentPassword: string, newPassword: string): Promise<void>;
+  /** Le message « session expirée » a été montré : l'utilisateur continue en visiteur. */
+  acknowledgeExpiry(): void;
 }
 
 const AuthContext = createContext<AuthApi | null>(null);
@@ -44,9 +46,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setCsrfToken(state.status === 'authenticated' ? state.profile.csrfToken : undefined);
   }, [state]);
 
-  // Session expirée ou fermée côté serveur : retour à la connexion, avec un message.
+  // Session expirée ou fermée côté serveur : l'agent redevient visiteur, avec un message à la connexion.
+  // Un visiteur qui reçoit 401 (page réservée) reste simplement visiteur (AD-11).
   useEffect(() => {
-    setUnauthorizedHandler(() => setState({ status: 'anonymous', expired: true }));
+    setUnauthorizedHandler(() =>
+      setState((prev) =>
+        prev.status === 'authenticated' ? { status: 'anonymous', expired: true } : prev,
+      ),
+    );
     return () => setUnauthorizedHandler(undefined);
   }, []);
 
@@ -88,9 +95,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: 'authenticated', profile });
   }, []);
 
+  const acknowledgeExpiry = useCallback(
+    () =>
+      setState((prev) =>
+        prev.status === 'anonymous' && prev.expired
+          ? { status: 'anonymous', expired: false }
+          : prev,
+      ),
+    [],
+  );
+
   const value = useMemo(
-    () => ({ state, login, logout, changePassword }),
-    [state, login, logout, changePassword],
+    () => ({ state, login, logout, changePassword, acknowledgeExpiry }),
+    [state, login, logout, changePassword, acknowledgeExpiry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -99,6 +116,12 @@ export function useAuth(): AuthApi {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth doit être utilisé sous <AuthProvider>.');
   return ctx;
+}
+
+/** Profil de l'agent connecté, ou `null` pour un visiteur (lecture libre, AD-11). */
+export function useOptionalProfile(): Profile | null {
+  const { state } = useAuth();
+  return state.status === 'authenticated' ? state.profile : null;
 }
 
 /** Profil de l'utilisateur connecté ; à n'utiliser que sous `RequireAuth`. */

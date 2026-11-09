@@ -5,6 +5,7 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  UnauthorizedException,
   type OnModuleInit,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
@@ -79,6 +80,12 @@ const SORT: Record<z.infer<typeof listSchema>['sort'], string> = {
   access: 'accessLevel',
 };
 
+/** Actions réservées aux agents connectés : la route exige déjà une session, ceci le garantit au typage. */
+function agentId(v: Viewer): string {
+  if (v.id === null) throw new UnauthorizedException('Connexion requise.');
+  return v.id;
+}
+
 const isUniqueViolation = (e: unknown) =>
   typeof e === 'object' && e !== null && (e as { code?: string }).code === 'P2002';
 
@@ -111,10 +118,12 @@ export class DocumentsService implements OnModuleInit {
     this.jobs.register(PURGE_TRASH_JOB, async () => void (await this.purgeTrash()));
     this.runner.every(PURGE_TRASH_JOB, 6 * 60 * 60_000);
     this.home.register(OWNER, 'recent-documents', async (ctx) => {
-      const user = await this.prisma.user.findUnique({
-        where: { id: ctx.userId },
-        select: { departmentId: true },
-      });
+      const user = ctx.userId
+        ? await this.prisma.user.findUnique({
+            where: { id: ctx.userId },
+            select: { departmentId: true },
+          })
+        : null;
       return this.recent(
         { id: ctx.userId, departmentId: user?.departmentId ?? null, permissions: ctx.permissions },
         5,
@@ -264,7 +273,7 @@ export class DocumentsService implements OnModuleInit {
   /** « Parcourir mes fichiers » (EF-37) : tout ce que j'ai déposé, avec l'état de l'analyse. */
   async mine(v: Viewer, q: z.infer<typeof mineSchema>) {
     const where: Prisma.DocumentsFileWhereInput = {
-      ownerId: v.id,
+      ownerId: agentId(v),
       deletedAt: null,
       ...this.typeWhere(q.type),
     };
@@ -409,7 +418,10 @@ export class DocumentsService implements OnModuleInit {
     if (!canContribute(v, space))
       throw new ForbiddenException('Vous ne pouvez pas déposer dans cet espace.');
 
-    const received = await this.files.receive(req, { ownerModule: OWNER, uploadedById: v.id });
+    const received = await this.files.receive(req, {
+      ownerModule: OWNER,
+      uploadedById: agentId(v),
+    });
     try {
       const fields = parseBody(uploadFieldsSchema, received.fields);
       const folder = await this.liveFolder(space.id, fields.folderId);
@@ -440,7 +452,7 @@ export class DocumentsService implements OnModuleInit {
             name: received.file.name,
             extension: received.file.extension,
             accessLevel: fields.accessLevel!,
-            ownerId: v.id,
+            ownerId: agentId(v),
             ownerName: meta.name,
             sizeBytes: BigInt(received.file.size),
             grants: {
@@ -456,7 +468,7 @@ export class DocumentsService implements OnModuleInit {
             fileId: doc.id,
             version: 1,
             storedFileId: received.file.id,
-            uploadedById: v.id,
+            uploadedById: agentId(v),
             uploadedByName: meta.name,
             sizeBytes: BigInt(received.file.size),
           },
@@ -512,7 +524,7 @@ export class DocumentsService implements OnModuleInit {
           fileId: existing.id,
           version: next,
           storedFileId: stored.id,
-          uploadedById: v.id,
+          uploadedById: agentId(v),
           uploadedByName: meta.name,
           sizeBytes: BigInt(stored.size),
         },
@@ -744,7 +756,12 @@ export class DocumentsService implements OnModuleInit {
     await this.liveFolder(space.id, body.parentId);
     try {
       const folder = await this.prisma.documentsFolder.create({
-        data: { spaceId, parentId: body.parentId ?? null, name: body.name, createdById: v.id },
+        data: {
+          spaceId,
+          parentId: body.parentId ?? null,
+          name: body.name,
+          createdById: agentId(v),
+        },
       });
       await this.audit.record({
         action: 'documents.folder_created',
@@ -866,7 +883,7 @@ export class DocumentsService implements OnModuleInit {
         where: {
           deletedAt: { not: null },
           trashedWithId: null,
-          ...(isManager(v) ? {} : { OR: [{ spaceId: { in: spaceIds } }, { ownerId: v.id }] }),
+          ...(isManager(v) ? {} : { OR: [{ spaceId: { in: spaceIds } }, { ownerId: agentId(v) }] }),
         },
         include: { ...fileInclude, space: { select: { id: true, name: true } } },
         orderBy: { deletedAt: 'desc' },

@@ -45,3 +45,22 @@ REST JSON sous `/api`, documentation OpenAPI générée, validation de toute ent
 ## AD-10 — Assistant IA isolé
 
 Interfaces `LlmProvider` et `EmbeddingProvider`, index vectoriel pgvector dans la même base, serveur d'inférence sur le réseau interne uniquement. L'arrêt de ce serveur n'affecte que le module (ENF-12). La base PostgreSQL utilisera une image avec pgvector à partir de la phase 7.
+
+## AD-11 — Lecture libre sans connexion (décision du 09/11/2026, phase 3)
+
+Demande du responsable du projet : un intranet donne accès à l'information sans connexion ; la connexion sert à
+agir et à lire ce qui est réservé. Elle modifie le comportement validé en phase 1 (toute route exigeait une session).
+
+- **Rôle « visiteur »** (`visitor`) : les droits de quiconque n'est pas connecté. Il ne reçoit que des permissions de
+  lecture (`<module>.read`) ; l'administrateur les retire ou les rend depuis la page Rôles, sans redéploiement.
+  Aucun compte ne peut porter ce rôle.
+- **`@OpenRead()`** : une route de lecture (GET seulement) marquée ainsi est servie sans session, avec les droits du
+  visiteur ; avec une session, avec ceux de l'agent. Toute autre route exige toujours une session (ES-03). Un visiteur
+  sans le droit requis reçoit 401 (« Connexion requise »), pas 403 : l'interface lui propose de se connecter.
+- **Ouvert en lecture** : menu, accueil (sans salutation nominative ni notifications), actualités publiées, espaces
+  documentaires et documents de niveau « Ministère ». **Réservé** : documents « Direction » et « Restreint », dépôt,
+  publication, validation, notifications, « Mes fichiers », corbeille, administration.
+- **Journal** : un téléchargement anonyme est tracé avec l'adresse IP, sans agent.
+- **Conséquence** : le niveau « Ministère » signifie désormais « tout le réseau du ministère, connecté ou non ».
+  L'intranet n'est joignable que depuis le réseau interne (ES-12) ; si un accès extérieur (VPN, Wi-Fi invités) devait
+  l'atteindre, retirer `news.read` et `documents.read` au visiteur suffit à refermer.

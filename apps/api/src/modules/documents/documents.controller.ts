@@ -16,8 +16,8 @@ import {
 } from '@nestjs/common';
 import type { Response } from 'express';
 import { z } from 'zod';
-import type { AuthedRequest } from '../../core/auth/auth.types.js';
-import { RequirePermission } from '../../core/auth/decorators.js';
+import { permissionsOf, type AuthedRequest } from '../../core/auth/auth.types.js';
+import { OpenRead, RequirePermission } from '../../core/auth/decorators.js';
 import { parseBody } from '../../core/auth/schemas.js';
 import type { Viewer } from './access.js';
 import { DocumentsService, type Meta } from './documents.service.js';
@@ -34,14 +34,15 @@ import {
 } from './schemas.js';
 import { SpacesService } from './spaces.service.js';
 
+/** Agent connecté, ou visiteur non connecté sur les routes en lecture libre (AD-11). */
 const viewerOf = (req: AuthedRequest): Viewer => ({
-  id: req.auth!.user.id,
-  departmentId: req.auth!.user.department?.id ?? null,
-  permissions: req.auth!.permissions,
+  id: req.auth?.user.id ?? null,
+  departmentId: req.auth?.user.department?.id ?? null,
+  permissions: permissionsOf(req),
 });
 const metaOf = (req: AuthedRequest): Meta => ({
   ip: req.ip,
-  name: `${req.auth!.user.firstName} ${req.auth!.user.lastName}`,
+  name: req.auth ? `${req.auth.user.firstName} ${req.auth.user.lastName}` : 'Visiteur',
 });
 const uuid = new ParseUUIDPipe();
 
@@ -54,6 +55,7 @@ export class SpacesController {
   ) {}
 
   @Get()
+  @OpenRead()
   @RequirePermission('documents.read')
   async list(@Req() req: AuthedRequest) {
     return { items: await this.spaces.list(viewerOf(req)) };
@@ -90,6 +92,7 @@ export class SpacesController {
 
   /** Contenu d'un dossier (ou de la racine) : dossiers, puis fichiers filtrés, triés, paginés (EF-31). */
   @Get(':id/files')
+  @OpenRead()
   @RequirePermission('documents.read')
   files(@Param('id', uuid) id: string, @Query() query: unknown, @Req() req: AuthedRequest) {
     return this.documents.list(viewerOf(req), id, parseBody(listSchema, query));
@@ -146,18 +149,21 @@ export class DocumentsController {
   }
 
   @Get('files/:id')
+  @OpenRead()
   @RequirePermission('documents.read')
   detail(@Param('id', uuid) id: string, @Req() req: AuthedRequest) {
     return this.documents.detail(viewerOf(req), id);
   }
 
   @Get('files/:id/download')
+  @OpenRead()
   @RequirePermission('documents.read')
   async download(@Param('id', uuid) id: string, @Req() req: AuthedRequest, @Res() res: Response) {
     await this.documents.download(viewerOf(req), id, res, metaOf(req));
   }
 
   @Get('files/:id/versions/:versionId/download')
+  @OpenRead()
   @RequirePermission('documents.read')
   async downloadVersion(
     @Param('id', uuid) id: string,

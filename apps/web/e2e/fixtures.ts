@@ -1,5 +1,11 @@
 import type { Page } from '@playwright/test';
-import { ADMIN_MENU, ADMIN_PROFILE, HOME_DATA } from '../src/test/fixtures';
+import {
+  ADMIN_MENU,
+  ADMIN_PROFILE,
+  HOME_DATA,
+  VISITOR_HOME,
+  VISITOR_MENU,
+} from '../src/test/fixtures';
 import { newsBackend } from './fakeNews';
 import { ADMIN_DATA } from '../src/test/adminFixtures';
 
@@ -38,7 +44,7 @@ const notificationsSeed = () => [
 
 /**
  * Simule l'API pour tester l'interface seule (le parcours avec la vraie API est dans fullstack.spec.ts).
- * `authenticated: false` démarre sur l'écran de connexion ; `mustChangePassword` simule un compte provisoire.
+ * `authenticated: false` démarre en visiteur non connecté (lecture libre, AD-11) ; `mustChangePassword` simule un compte provisoire.
  */
 export async function mockApi(
   page: Page,
@@ -130,11 +136,15 @@ export async function mockApi(
         state.mustChangePassword = false;
         return route.fulfill({ status: 204 });
       case 'GET /menu':
-        return state.authenticated
-          ? route.fulfill(json(200, { items: menu() }))
-          : route.fulfill(json(401, { message: 'Connexion requise.' }));
+        return route.fulfill(
+          json(200, {
+            items: state.authenticated
+              ? menu()
+              : VISITOR_MENU.filter((i) => !state.disabled.has(i.id)),
+          }),
+        );
       case 'GET /home':
-        return route.fulfill(json(200, HOME_DATA));
+        return route.fulfill(json(200, state.authenticated ? HOME_DATA : VISITOR_HOME));
       case 'GET /notifications':
         return route.fulfill(
           json(200, {

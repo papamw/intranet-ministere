@@ -2,7 +2,8 @@ import { Global, Injectable, Logger, Module } from '@nestjs/common';
 
 /** Utilisateur pour lequel le bloc est calculé : les fournisseurs filtrent selon ses droits. */
 export interface HomeContext {
-  userId: string;
+  /** Vide pour un visiteur non connecté (AD-11) : le bloc ne montre alors que ce qui est ouvert à tous. */
+  userId: string | null;
   roles: string[];
   permissions: string[];
 }

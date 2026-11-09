@@ -88,5 +88,9 @@ niveau d'accès de ses propres dépôts ; l'administrateur fait tout. Droits : `
 | Destinataires de « **document déposé dans mon espace** » (EF-05) | **Les agents de la direction qui ont accès au fichier**, sauf le déposant ; aucune notification pour l'espace commun |
 | **Signatures ClamAV** en production (pas d'accès externe, ENF-05) | Développement et intégration continue : `freshclam` au démarrage. Production : miroir interne ou import manuel (`cvdupdate`), **à décider avant la phase 6** |
 
+**Lecture libre (décision du 09/11/2026)** : l'information « tout le ministère » se lit sans connexion ; la connexion
+sert à agir et à lire ce qui est réservé. Réalisé avant l'interface du Partage de données ; voir `docs/architecture.md`,
+AD-11.
+
 Reste à confirmer : durée de conservation de la **quarantaine** (proposé : 30 jours comme la corbeille, puis
 suppression tracée au journal d'audit).

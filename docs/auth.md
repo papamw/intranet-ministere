@@ -16,6 +16,14 @@ Code : `apps/api/src/core/auth/`. Tests : `auth.integration.test.ts` (26 cas, su
 L'identifiant est le matricule ou le courriel (casse ignorée). Toute autre route exige une session : le garde est
 global, une route publique doit être marquée `@Public()` (ES-03).
 
+**Lecture libre (AD-11).** Une route de lecture (GET) marquée `@OpenRead()` est servie sans session avec les droits du
+rôle `visitor` (« Visiteur (non connecté) »), et avec ceux de l'agent quand une session existe. Le visiteur ne reçoit
+que des permissions `*.read`, l'administrateur les règle sur la page Rôles ; aucun compte ne porte ce rôle. Un
+visiteur à qui manque un droit reçoit **401** (l'interface lui propose « Se connecter »). Routes ouvertes : menu,
+accueil, lecture des actualités publiées, espaces et documents de niveau « Ministère ». Côté interface,
+l'intranet se parcourt sans connexion ; la cloche et le profil sont remplacés par « Se connecter » ; une session
+expirée renvoie à la connexion avec un message, d'où l'on peut « Continuer sans se connecter ».
+
 ## Mots de passe (ES-01)
 
 - Hachés en **argon2id** (19 Mio, 2 itérations) ; 12 caractères minimum, 128 maximum.

@@ -5,13 +5,14 @@ export default defineModule({
   name: 'Partage de données',
   description: 'Espaces documentaires par direction avec niveaux d’accès.',
   version: '0.3.0',
-  minCoreVersion: '1.2.0',
+  minCoreVersion: '1.3.0',
   route: '/documents',
   row: 'main',
   order: 30,
   permissions: {
-    // Consulter les espaces et télécharger selon le niveau d'accès de chaque fichier (EF-33).
-    'documents.read': ['agent', 'contributor', 'editor', 'admin'],
+    // Consulter les espaces et télécharger selon le niveau d'accès de chaque fichier (EF-33). Le visiteur non
+    // connecté ne lit que le niveau « Ministère » (AD-11).
+    'documents.read': ['visitor', 'agent', 'contributor', 'editor', 'admin'],
     // Déposer et organiser dans l'espace de sa direction (section 2), ou dans un espace où l'on est désigné.
     'documents.upload': ['contributor', 'admin'],
     // Gérer les espaces et leurs contributeurs (EF-30) ; tout voir, tout organiser.

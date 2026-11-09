@@ -7,13 +7,13 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootApp, createUser, loginAs, TEST_DATABASE_URL } from '../../testing/helpers.js';
-import { IS_PUBLIC, PERMISSIONS } from '../auth/decorators.js';
+import { IS_PUBLIC, OPEN_READ, PERMISSIONS } from '../auth/decorators.js';
 import { createPrismaClient, type PrismaClient } from '../database/prisma-client.js';
 import { seedCore } from '../database/seed-core.js';
 import { discoverModules, type DiscoveredModule } from './discovery.js';
 
 const repo = fileURLToPath(new URL('../../../../../', import.meta.url));
-const ROLES = ['agent', 'contributor', 'editor', 'admin'];
+const ROLES = ['visitor', 'agent', 'contributor', 'editor', 'admin'];
 
 /**
  * Suite commune à tous les modules (EM-05) : manifeste valide, routes sous le préfixe du module et protégées par
@@ -179,6 +179,9 @@ describe.skipIf(!TEST_DATABASE_URL)(
               isPublic: Boolean(
                 Reflect.getMetadata(IS_PUBLIC, fn) ?? Reflect.getMetadata(IS_PUBLIC, controller),
               ),
+              openRead: Boolean(
+                Reflect.getMetadata(OPEN_READ, fn) ?? Reflect.getMetadata(OPEN_READ, controller),
+              ),
             }));
         });
 
@@ -212,8 +215,13 @@ describe.skipIf(!TEST_DATABASE_URL)(
           const permsOf = async (u: typeof agent) =>
             (await u.agent.get('/api/auth/me').expect(200)).body.permissions as string[];
           const [agentPerms, adminPerms] = [await permsOf(agent), await permsOf(admin)];
+          const visitorPerms = (
+            await prisma.rolePermission.findMany({ where: { role: { code: 'visitor' } } })
+          ).map((p) => p.permission);
           for (const r of get) {
-            await unauth.get(`/api/${r.path}`).expect(401);
+            // Sans session : 401, sauf une route en lecture libre dont le visiteur a les droits (AD-11).
+            const open = r.openRead && r.permissions.every((p) => visitorPerms.includes(p));
+            await unauth.get(`/api/${r.path}`).expect(open ? 200 : 401);
             // Module actif : 200 si l'utilisateur détient les permissions de la route, sinon 403.
             const expected = (perms: string[]) =>
               r.permissions.every((p) => perms.includes(p)) ? 200 : 403;

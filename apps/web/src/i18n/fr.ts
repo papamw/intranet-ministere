@@ -16,6 +16,10 @@ export const fr = {
     submitting: 'Connexion en cours…',
     expired: 'Votre session a expiré. Reconnectez-vous pour continuer.',
     required: 'Renseignez votre identifiant et votre mot de passe.',
+    /** Lecture libre (AD-11) : on peut revenir à l'intranet sans se connecter. */
+    continueAsVisitor: 'Continuer sans se connecter',
+    signIn: 'Se connecter',
+    loginRequired: 'Connectez-vous pour accéder à cette page.',
   },
   changePassword: {
     title: 'Changer le mot de passe',
@@ -222,6 +226,8 @@ export const fr = {
   },
   home: {
     greeting: (firstName: string) => `Bonjour, ${firstName}`,
+    /** Visiteur non connecté (AD-11). */
+    welcome: 'Bienvenue sur l’intranet',
     tagline: 'L’essentiel de votre ministère aujourd’hui.',
     publish: 'Publier une actualité',
     pinned: 'À LA UNE',

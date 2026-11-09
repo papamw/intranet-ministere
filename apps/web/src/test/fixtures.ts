@@ -136,3 +136,7 @@ export const HOME_DATA = {
 };
 
 export const EMPTY_NOTIFICATIONS = { items: [], total: 0, unread: 0, page: 1, pageSize: 20 };
+
+/** Visiteur non connecté (AD-11) : menu sans Administration, accueil sans salutation nominative ni action. */
+export const VISITOR_MENU: MenuItem[] = ADMIN_MENU.filter((i) => i.id !== 'admin');
+export const VISITOR_HOME = { ...HOME_DATA, greeting: { firstName: null }, actions: [] };

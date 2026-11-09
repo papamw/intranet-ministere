@@ -5,13 +5,13 @@ export default defineModule({
   name: 'Actualités et annonces',
   description: 'Publication et validation des communications internes.',
   version: '0.2.0',
-  minCoreVersion: '1.1.0',
+  minCoreVersion: '1.3.0',
   route: '/actualites',
   row: 'main',
   order: 20,
   permissions: {
-    // Lire les publications publiées (tous les rôles).
-    'news.read': ['agent', 'contributor', 'editor', 'admin'],
+    // Lire les publications publiées : tous les rôles, et les visiteurs non connectés (AD-11).
+    'news.read': ['visitor', 'agent', 'contributor', 'editor', 'admin'],
     // Rédiger et soumettre pour validation (EF-23) : contributeur de direction, éditeur.
     'news.submit': ['contributor', 'editor', 'admin'],
     // Valider, publier, refuser, archiver, épingler ; gérer l'agenda (EF-22, EF-23, EF-13).

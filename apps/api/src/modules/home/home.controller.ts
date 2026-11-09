@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, Inject, Put, Req } from '@nestjs/common';
 import { z } from 'zod';
-import type { AuthedRequest } from '../../core/auth/auth.types.js';
-import { RequirePermission } from '../../core/auth/decorators.js';
+import { permissionsOf, type AuthedRequest } from '../../core/auth/auth.types.js';
+import { OpenRead, RequirePermission } from '../../core/auth/decorators.js';
+import { VISITOR_ROLE } from '../../core/database/core-data.js';
 import { parseBody } from '../../core/auth/schemas.js';
 import { HomeService } from './home.service.js';
 
@@ -13,12 +14,18 @@ const quickLinksSchema = z
 export class HomeController {
   constructor(@Inject(HomeService) private readonly home: HomeService) {}
 
-  /** Page d'accueil de l'utilisateur : salutation, accès rapides, blocs des modules actifs. */
+  /** Page d'accueil : salutation, accès rapides, blocs des modules actifs. Ouverte aux visiteurs (AD-11). */
   @Get()
+  @OpenRead()
   @RequirePermission('home.read')
   get(@Req() req: AuthedRequest) {
-    const { user, roles, permissions } = req.auth!;
-    return this.home.home({ userId: user.id, firstName: user.firstName, roles, permissions });
+    const user = req.auth?.user;
+    return this.home.home({
+      userId: user?.id ?? null,
+      firstName: user?.firstName ?? null,
+      roles: req.auth?.roles ?? [VISITOR_ROLE],
+      permissions: permissionsOf(req),
+    });
   }
 
   @Get('quick-links')

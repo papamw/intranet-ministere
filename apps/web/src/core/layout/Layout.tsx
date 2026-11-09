@@ -1,4 +1,5 @@
 import { fr } from '../../i18n/fr';
+import { useOptionalProfile } from '../auth/AuthContext';
 import { MenuContext } from '../nav/MenuContext';
 import { ModuleRoutes } from '../nav/ModuleRoutes';
 import { useMenu } from '../nav/useMenu';
@@ -7,7 +8,9 @@ import { TopBar } from './TopBar';
 import s from './Layout.module.css';
 
 export function Layout() {
-  const { state, retry, reload } = useMenu();
+  // Connexion ou déconnexion : le menu est relu et la page rechargée avec les nouveaux droits (AD-11).
+  const identity = useOptionalProfile()?.id ?? 'visiteur';
+  const { state, retry, reload } = useMenu(identity);
   const items = state.status === 'ready' ? state.items : [];
   return (
     <>
@@ -29,7 +32,7 @@ export function Layout() {
           )}
           {state.status === 'ready' && (
             <MenuContext.Provider value={{ reload }}>
-              <ModuleRoutes items={items} />
+              <ModuleRoutes key={identity} items={items} />
             </MenuContext.Provider>
           )}
         </main>

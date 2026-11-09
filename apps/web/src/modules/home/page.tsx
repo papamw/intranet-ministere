@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useApi } from '../../core/api/useApi';
-import { useProfile } from '../../core/auth/AuthContext';
+import { useOptionalProfile } from '../../core/auth/AuthContext';
 import { formatLongDate } from '../../core/format';
 import { homeBlockComponent } from '../../core/home/blockComponents';
 import ui from '../../core/ui/ui.module.css';
@@ -18,7 +18,7 @@ interface HomeBlock {
   error?: boolean;
 }
 interface HomeData {
-  greeting: { firstName: string };
+  greeting: { firstName: string | null };
   actions: { id: string; label: string; route: string }[];
   quickLinks: { id: string; name: string; description: string | null; route: string }[];
   blocks: HomeBlock[];
@@ -49,7 +49,7 @@ function Block({ block }: { block: HomeBlock }) {
 
 /** Page d'accueil (EF-10 à EF-14), chargée à la demande : salutation, annonce à la une, accès rapides, blocs des modules actifs. */
 export default function HomePage() {
-  const { firstName: profileName } = useProfile();
+  const profileName = useOptionalProfile()?.firstName ?? null;
   const home = useApi<HomeData>('/home');
 
   useEffect(() => {
@@ -80,7 +80,11 @@ export default function HomePage() {
     <>
       <div className={s.head}>
         <div className={s.titles}>
-          <h1 className={s.title}>{t.greeting(greeting.firstName || profileName)}</h1>
+          <h1 className={s.title}>
+            {greeting.firstName || profileName
+              ? t.greeting((greeting.firstName || profileName)!)
+              : t.welcome}
+          </h1>
           <p className={s.subtitle}>
             {formatLongDate()} · {t.tagline}
           </p>

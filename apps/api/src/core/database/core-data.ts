@@ -1,6 +1,12 @@
 /** Données de référence du noyau, communes au seed et aux tests. */
 
 export const ROLES = [
+  {
+    code: 'visitor',
+    name: 'Visiteur (non connecté)',
+    description:
+      'Droits de lecture de quiconque n’est pas connecté (AD-11). Aucun compte ne porte ce rôle.',
+  },
   { code: 'agent', name: 'Agent', description: 'Consulte et télécharge selon son niveau d’accès.' },
   {
     code: 'contributor',
@@ -17,6 +23,7 @@ export const ROLES = [
 
 /** Permissions du noyau (`core.<action>`). Celles des modules viennent de leur manifeste. */
 export const CORE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], string[]> = {
+  visitor: [],
   agent: [],
   contributor: [],
   editor: [],
@@ -62,6 +69,11 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     'jpg',
   ],
 };
+
+/** Rôle des visiteurs non connectés (AD-11) : jamais attribué à un compte. */
+export const VISITOR_ROLE = 'visitor';
+/** Le visiteur ne reçoit que des permissions de lecture. */
+export const isReadPermission = (permission: string) => permission.endsWith('.read');
 
 /** Toutes les permissions du noyau, sans doublon. */
 export const CORE_PERMISSION_NAMES = [...new Set(Object.values(CORE_PERMISSIONS).flat())].sort();

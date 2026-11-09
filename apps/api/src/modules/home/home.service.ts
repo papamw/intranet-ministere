@@ -7,7 +7,8 @@ import { SettingsService } from '../../core/settings/settings.service.js';
 export const QUICK_LINKS_KEY = 'home.quick_links';
 
 export interface HomeUser extends HomeContext {
-  firstName: string;
+  /** Vide pour un visiteur : salutation sans nom. */
+  firstName: string | null;
 }
 
 /** Page d'accueil (EF-10 à EF-14) : salutation, accès rapides et blocs des modules actifs. */

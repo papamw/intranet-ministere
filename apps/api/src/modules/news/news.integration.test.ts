@@ -98,9 +98,19 @@ describe.skipIf(!TEST_DATABASE_URL)('module Actualités (EF-05, EF-13, EF-20 à 
   });
 
   describe('accès par rôle (ES-03)', () => {
-    it('exige une session', async () => {
-      await request(app.getHttpServer()).get('/api/news').expect(401);
-      await request(app.getHttpServer()).get('/api/news/categories').expect(401);
+    it('sans connexion : lit ce qui est publié, rien d’autre (AD-11)', async () => {
+      const anon = request(app.getHttpServer());
+      await anon.get('/api/news').expect(200);
+      await anon.get('/api/news/categories').expect(200);
+      await anon.get('/api/news/events').expect(200);
+      await anon.get('/api/news/mine').expect(401);
+      await anon.get('/api/news/moderation').expect(401);
+      await anon.post('/api/news').send({ title: 'x' }).expect(401);
+      const pub = await published(editor2, author);
+      const read = await anon.get(`/api/news/${pub.id}`).expect(200);
+      expect(Object.values(read.body.abilities).every((v) => v === false)).toBe(true);
+      const draft = await submitted(author);
+      await anon.get(`/api/news/${draft.id}`).expect(404);
     });
 
     it('un agent lit mais n’écrit pas', async () => {

@@ -12,8 +12,8 @@ import {
   Query,
   Req,
 } from '@nestjs/common';
-import type { AuthedRequest } from '../../core/auth/auth.types.js';
-import { RequirePermission } from '../../core/auth/decorators.js';
+import { permissionsOf, type AuthedRequest } from '../../core/auth/auth.types.js';
+import { OpenRead, RequirePermission } from '../../core/auth/decorators.js';
 import { parseBody } from '../../core/auth/schemas.js';
 import { CategoriesService } from './categories.service.js';
 import { EventsService } from './events.service.js';
@@ -35,10 +35,11 @@ import {
   updatePostSchema,
 } from './schemas.js';
 
+/** Agent connecté ; un visiteur (AD-11) n'a pas d'identifiant : il n'est l'auteur de rien et ne lit que le public. */
 const actorOf = (req: AuthedRequest): Actor => ({
-  id: req.auth!.user.id,
-  name: `${req.auth!.user.firstName} ${req.auth!.user.lastName}`,
-  permissions: req.auth!.permissions,
+  id: req.auth?.user.id ?? '',
+  name: req.auth ? `${req.auth.user.firstName} ${req.auth.user.lastName}` : '',
+  permissions: permissionsOf(req),
 });
 const metaOf = (req: AuthedRequest): Meta => ({ ip: req.ip });
 
@@ -48,6 +49,7 @@ export class CategoriesController {
   constructor(@Inject(CategoriesService) private readonly categories: CategoriesService) {}
 
   @Get()
+  @OpenRead()
   @RequirePermission('news.read')
   async list() {
     return { items: await this.categories.list() };
@@ -84,6 +86,7 @@ export class EventsController {
   constructor(@Inject(EventsService) private readonly events: EventsService) {}
 
   @Get()
+  @OpenRead()
   @RequirePermission('news.read')
   async upcoming(@Query() query: unknown) {
     const q = parseBody(eventListSchema, query);
@@ -119,6 +122,7 @@ export class NewsController {
   constructor(@Inject(NewsService) private readonly news: NewsService) {}
 
   @Get()
+  @OpenRead()
   @RequirePermission('news.read')
   list(@Query() query: unknown) {
     return this.news.list(parseBody(listSchema, query));
@@ -137,6 +141,7 @@ export class NewsController {
   }
 
   @Get(':id')
+  @OpenRead()
   @RequirePermission('news.read')
   get(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthedRequest) {
     return this.news.get(id, actorOf(req));

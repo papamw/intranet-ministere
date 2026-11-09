@@ -101,8 +101,27 @@ describe.skipIf(!TEST_DATABASE_URL)('page d’accueil (EF-10 à EF-14)', () => {
     await prisma.$disconnect();
   });
 
-  it('exige une session', async () => {
-    await request(app.getHttpServer()).get('/api/home').expect(401);
+  describe('sans connexion (AD-11)', () => {
+    it('ouvre l’accueil au visiteur : sans salutation nominative ni bouton d’action', async () => {
+      const res = await request(app.getHttpServer()).get('/api/home').expect(200);
+      expect(res.body.greeting.firstName).toBeNull();
+      expect(res.body.actions).toEqual([]);
+      expect(res.body.quickLinks.map((l: { id: string }) => l.id)).toContain('news');
+    });
+
+    it('referme l’accueil quand l’administrateur retire le droit au visiteur', async () => {
+      const visitor = await prisma.role.findUniqueOrThrow({ where: { code: 'visitor' } });
+      await prisma.rolePermission.delete({
+        where: { roleId_permission: { roleId: visitor.id, permission: 'home.read' } },
+      });
+      try {
+        await request(app.getHttpServer()).get('/api/home').expect(401);
+      } finally {
+        await prisma.rolePermission.create({
+          data: { roleId: visitor.id, permission: 'home.read' },
+        });
+      }
+    });
   });
 
   describe('salutation et accès rapides (EF-10, EF-11)', () => {
