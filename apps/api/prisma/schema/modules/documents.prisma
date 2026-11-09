@@ -1,0 +1,139 @@
+// Tables du module « documents » (Partage de données) : toutes préfixées `documents_` (AD-03).
+//
+// Les références vers le noyau (direction, utilisateur, fichier stocké) sont de simples identifiants, sans relation
+// Prisma (EM-01). Le contenu des fichiers est dans le noyau (`stored_files`) ; ce module garde l'organisation
+// (espaces, dossiers), les niveaux d'accès et l'historique des versions.
+
+enum DocumentsAccessLevel {
+  /// Tous les agents.
+  ministry
+  /// Les agents de la direction propriétaire de l'espace.
+  department
+  /// Liste nommée d'agents ou de directions.
+  restricted
+}
+
+/// Espace documentaire (EF-30) : un par direction et un espace commun (sans direction).
+model DocumentsSpace {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  /// Direction propriétaire ; vide pour l'espace commun du ministère.
+  departmentId String?  @map("department_id") @db.Uuid
+  sortOrder    Int      @default(0) @map("sort_order")
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  contributors DocumentsSpaceContributor[]
+  folders      DocumentsFolder[]
+  files        DocumentsFile[]
+
+  @@index([active, sortOrder])
+  @@map("documents_spaces")
+}
+
+/// Contributeurs désignés par l'administrateur pour un espace sans direction (espace commun).
+model DocumentsSpaceContributor {
+  spaceId String @map("space_id") @db.Uuid
+  userId  String @map("user_id") @db.Uuid
+
+  space DocumentsSpace @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, userId])
+  @@index([userId])
+  @@map("documents_space_contributors")
+}
+
+/// Dossier d'un espace (EF-35). Supprimé = dans la corbeille, 30 jours.
+model DocumentsFolder {
+  id            String    @id @default(uuid()) @db.Uuid
+  spaceId       String    @map("space_id") @db.Uuid
+  parentId      String?   @map("parent_id") @db.Uuid
+  name          String
+  createdById   String    @map("created_by_id") @db.Uuid
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(6)
+  deletedById   String?   @map("deleted_by_id") @db.Uuid
+  /// Élément mis à la corbeille avec ce dossier (lui-même ou un dossier parent) : restauré avec lui.
+  trashedWithId String?   @map("trashed_with_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  space    DocumentsSpace    @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+  parent   DocumentsFolder?  @relation("FolderTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children DocumentsFolder[] @relation("FolderTree")
+  files    DocumentsFile[]
+
+  @@index([spaceId, parentId])
+  @@index([deletedAt])
+  @@map("documents_folders")
+}
+
+/// Document d'un espace : un nom, un niveau d'accès et des versions (EF-31 à EF-36).
+model DocumentsFile {
+  id               String               @id @default(uuid()) @db.Uuid
+  spaceId          String               @map("space_id") @db.Uuid
+  /// Vide = à la racine de l'espace.
+  folderId         String?              @map("folder_id") @db.Uuid
+  /// Nom affiché ; unique (sans tenir compte de la casse) dans un dossier, hors corbeille.
+  name             String
+  extension        String
+  accessLevel      DocumentsAccessLevel @map("access_level")
+  /// Déposant de la première version : « propriétaire » (section 2 : il peut changer le niveau d'accès).
+  ownerId          String               @map("owner_id") @db.Uuid
+  /// Nom du propriétaire au dépôt, pour l'affichage et le tri du tableau (EF-31).
+  ownerName        String               @map("owner_name")
+  /// Version servie : la dernière version saine. Vide tant qu'aucune version n'a passé l'analyse (EF-34).
+  currentVersionId String?              @unique @map("current_version_id") @db.Uuid
+  /// État de l'analyse de la dernière version déposée.
+  latestStatus     String               @default("pending") @map("latest_status")
+  sizeBytes        BigInt               @map("size_bytes")
+  deletedAt        DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  deletedById      String?              @map("deleted_by_id") @db.Uuid
+  trashedWithId    String?              @map("trashed_with_id") @db.Uuid
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  space    DocumentsSpace         @relation(fields: [spaceId], references: [id], onDelete: Restrict)
+  folder   DocumentsFolder?       @relation(fields: [folderId], references: [id], onDelete: Restrict)
+  versions DocumentsFileVersion[]
+  grants   DocumentsFileAccess[]
+
+  @@index([spaceId, folderId, deletedAt])
+  @@index([ownerId])
+  @@index([deletedAt])
+  @@map("documents_files")
+}
+
+/// Version d'un document (EF-36) : chaque dépôt sous le même nom en ajoute une, l'historique est conservé.
+model DocumentsFileVersion {
+  id             String   @id @default(uuid()) @db.Uuid
+  fileId         String   @map("file_id") @db.Uuid
+  version        Int
+  /// Fichier stocké du noyau.
+  storedFileId   String   @unique @map("stored_file_id") @db.Uuid
+  uploadedById   String   @map("uploaded_by_id") @db.Uuid
+  uploadedByName String   @map("uploaded_by_name")
+  sizeBytes      BigInt   @map("size_bytes")
+  scanStatus     String   @default("pending") @map("scan_status")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  file DocumentsFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@unique([fileId, version])
+  @@map("documents_file_versions")
+}
+
+/// Liste nommée du niveau « Restreint » (EF-33) : un agent ou une direction par ligne.
+model DocumentsFileAccess {
+  id           String  @id @default(uuid()) @db.Uuid
+  fileId       String  @map("file_id") @db.Uuid
+  userId       String? @map("user_id") @db.Uuid
+  departmentId String? @map("department_id") @db.Uuid
+
+  file DocumentsFile @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  @@index([fileId])
+  @@index([userId])
+  @@index([departmentId])
+  @@map("documents_file_access")
+}

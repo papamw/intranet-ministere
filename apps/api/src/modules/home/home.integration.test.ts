@@ -254,6 +254,9 @@ describe.skipIf(!TEST_DATABASE_URL)('page d’accueil (EF-10 à EF-14)', () => {
         `N-${randomUUID().slice(0, 6)}`,
         `P-${randomUUID().slice(0, 6)}`,
       ];
+      // Les exécutions précédentes sur la même base ont laissé leurs événements « N-… » : sans ce ménage, ils
+      // finissent par occuper les 5 places du bloc et le test échoue au bout de quelques passages.
+      await prisma.newsEvent.deleteMany({ where: { title: { startsWith: 'N-' } } });
       await send(editor1, 'post', '/news/events', { title: far, date: day(400) }).expect(201);
       await send(editor1, 'post', '/news/events', {
         title: near,
@@ -300,7 +303,7 @@ describe.skipIf(!TEST_DATABASE_URL)('page d’accueil (EF-10 à EF-14)', () => {
       const registered = app.get(HomeBlockRegistry);
       expect(registered.has('news', 'pinned')).toBe(true);
       expect(registered.has('news', 'inexistant')).toBe(false);
-      expect(registered.has('documents', 'recent-documents')).toBe(false); // arrive avec le module Partage de données (phase 3)
+      expect(registered.has('documents', 'recent-documents')).toBe(true); // fourni par Partage de données depuis la phase 3
     });
   });
 
