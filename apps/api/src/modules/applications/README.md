@@ -2,7 +2,8 @@
 
 Vitrine des applications développées par la DSSI (EF-50 à EF-55). Dépend du noyau seulement.
 
-- **Lecture libre** (AD-11) : les fiches se lisent sans connexion. **Ouvrir** une application exige une connexion :
+- **Ouvert à tous, sans connexion** (décision du 10/11/2026 : seul le Partage de données demande une connexion, selon la
+  direction). Les fiches se lisent et **ouvrir** une application est libre :
   `GET /applications/:id/open` compte le clic puis redirige vers l'adresse, qui n'est donnée qu'à l'administrateur.
 - Une application en maintenance ne s'ouvre pas (403 côté serveur) ; une application masquée répond 404 aux agents.
 - Adresses d'accès et de guide : `http` ou `https` seulement, sans identifiant (ES-04).

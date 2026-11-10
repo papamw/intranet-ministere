@@ -120,7 +120,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Applications DSSI (EF-50 à EF-55)', () => 
     }).expect(200);
   });
 
-  it('le clic est compté puis redirigé vers l’adresse ; il demande une connexion', async () => {
+  it('le clic est compté puis redirigé vers l’adresse, sans connexion requise', async () => {
     const created = await newApp({ url: 'https://paie.intranet.example.test/connexion' });
     const res = await agent.agent
       .get(`/api/applications/${created.id}/open`)
@@ -128,11 +128,16 @@ describe.skipIf(!TEST_DATABASE_URL)('Applications DSSI (EF-50 à EF-55)', () => 
       .expect(302);
     expect(res.headers.location).toBe('https://paie.intranet.example.test/connexion');
     await agent.agent.get(`/api/applications/${created.id}/open`).redirects(0).expect(302);
-    await request(app.getHttpServer()).get(`/api/applications/${created.id}/open`).expect(401);
+    // Ouvert à tous : un visiteur non connecté est redirigé aussi, et le clic est compté.
+    const anonymous = await request(app.getHttpServer())
+      .get(`/api/applications/${created.id}/open`)
+      .redirects(0)
+      .expect(302);
+    expect(anonymous.headers.location).toBe('https://paie.intranet.example.test/connexion');
     const listed = (await admin.agent.get('/api/applications').expect(200)).body.items.find(
       (a: { id: string }) => a.id === created.id,
     );
-    expect(listed.clicks).toBe(2);
+    expect(listed.clicks).toBe(3);
   });
 
   it('une application en maintenance ne s’ouvre pas, même si l’adresse est devinée (EF-53)', async () => {

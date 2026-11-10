@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useApi } from '../../core/api/useApi';
-import { useOptionalProfile } from '../../core/auth/AuthContext';
-import { LOGIN_PATH } from '../../core/auth/RequireAuth';
 import ui from '../../core/ui/ui.module.css';
 import { fr } from '../../i18n/fr';
 import { Head, Loadable, OpenIcon, openUrl } from './common';
@@ -13,7 +11,6 @@ const t = fr.applications;
 
 /** Fiches d'applications en cartes (EF-50), accès compté (EF-51), guide (EF-52), statut (EF-53). */
 export function Directory() {
-  const profile = useOptionalProfile();
   const [domain, setDomain] = useState('all');
   const domains = useApi<{ items: Domain[] }>('/applications/domains');
   const apps = useApi<{ items: Application[] }>(
@@ -60,7 +57,6 @@ export function Directory() {
                         ? domains.state.data.items.find((d) => d.id === app.domainId)?.name
                         : undefined
                     }
-                    signedIn={!!profile}
                   />
                 </li>
               ))}
@@ -83,16 +79,7 @@ export function Directory() {
   );
 }
 
-function AppCard({
-  app,
-  domainName,
-  signedIn,
-}: {
-  app: Application;
-  domainName?: string;
-  signedIn: boolean;
-}) {
-  const location = useLocation();
+function AppCard({ app, domainName }: { app: Application; domainName?: string }) {
   const maintenance = app.status === 'maintenance';
   return (
     <article className={s.tool} aria-label={app.name}>
@@ -125,7 +112,7 @@ function AppCard({
               {t.maintenanceNote}
             </span>
           </>
-        ) : signedIn ? (
+        ) : (
           <a
             className={ui.btn}
             href={openUrl(app.id)}
@@ -136,10 +123,6 @@ function AppCard({
             <OpenIcon />
             {t.open}
           </a>
-        ) : (
-          <Link className={ui.btnSecondary} to={LOGIN_PATH} state={{ from: location.pathname }}>
-            {t.loginToOpen}
-          </Link>
         )}
         {app.guideUrl && (
           <a

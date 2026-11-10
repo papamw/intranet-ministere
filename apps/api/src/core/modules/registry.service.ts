@@ -114,6 +114,7 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
         }
       }
       await this.grantDefaultPermissions(m.id, m.permissions, roleId);
+      await this.dropRetiredPermissions(m.id, Object.keys(m.permissions));
     }
 
     // Un module dont le dossier a disparu reste en base (données conservées) mais devient indisponible.
@@ -168,6 +169,19 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
         create: { key, value: next },
       });
     }
+  }
+
+  /**
+   * Retire des rôles les droits qu'un module ne déclare plus (renommés ou supprimés dans une nouvelle version) : un
+   * droit orphelin resterait dans la liste d'un rôle et ferait refuser l'enregistrement de ses droits. Seuls les droits
+   * du module (préfixe « <id>. ») sont concernés ; ceux d'un module absent ne sont pas touchés.
+   */
+  private async dropRetiredPermissions(moduleId: string, declared: string[]) {
+    const { count } = await this.prisma.rolePermission.deleteMany({
+      where: { permission: { startsWith: `${moduleId}.`, notIn: declared } },
+    });
+    if (count > 0)
+      this.log.log(`Module ${moduleId} : ${count} droit(s) retiré(s) car plus déclaré(s).`);
   }
 
   /** Permissions déclarées par les manifestes des modules installés, avec leur module. */

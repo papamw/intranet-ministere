@@ -15,7 +15,7 @@ afterEach(() => {
 const AGENT = {
   ...ADMIN_PROFILE,
   roles: ['agent'],
-  permissions: ['applications.read', 'applications.open', 'applications.suggest'],
+  permissions: ['applications.read', 'applications.suggest'],
 };
 const ADMIN = {
   ...AGENT,
@@ -123,7 +123,7 @@ describe('applications DSSI (EF-50 à EF-53)', () => {
     );
   });
 
-  it('un visiteur lit les fiches mais doit se connecter pour accéder (AD-11)', async () => {
+  it('un visiteur non connecté accède aux applications, comme tout le monde', async () => {
     mockApi({
       'GET /auth/me': () => ({ status: 401, body: { message: 'Connexion requise.' } }),
       'GET /menu': ok({ items: VISITOR_MENU }),
@@ -132,10 +132,9 @@ describe('applications DSSI (EF-50 à EF-53)', () => {
     });
     renderApp('/applications');
     const card = await screen.findByRole('article', { name: 'Gestion du courrier' });
-    expect(within(card).queryByRole('link', { name: /Accéder à/ })).not.toBeInTheDocument();
-    expect(
-      within(card).getByRole('link', { name: 'Se connecter pour accéder' }),
-    ).toBeInTheDocument();
+    const link = within(card).getByRole('link', { name: /Accéder à Gestion du courrier/ });
+    expect(link).toHaveAttribute('href', '/api/applications/courrier/open');
+    expect(within(card).queryByRole('link', { name: /Se connecter/ })).not.toBeInTheDocument();
   });
 });
 

@@ -27,7 +27,6 @@ const PERMISSIONS = [
   'tools.request',
   'tools.manage',
   'applications.read',
-  'applications.open',
   'applications.suggest',
   'applications.manage',
 ];

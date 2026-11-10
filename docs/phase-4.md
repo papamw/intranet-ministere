@@ -6,8 +6,8 @@ Exigences réalisées : EF-40 à EF-45 (outils), EF-50 à EF-55 (applications), 
 **Statut : réalisée, critère d'acceptation vérifié le 10/11/2026** sur la pile réelle. En attente de votre validation
 avant la phase 5.
 
-> **Mise à jour du 10/11/2026** : le téléchargement des outils est ouvert à tous, sans connexion (le plan prévoyait les
-> agents connectés). Les passages ci-dessous qui disent le contraire sont remplacés par cette règle.
+> **Mise à jour du 10/11/2026** : le téléchargement des outils **et l'accès aux applications** sont ouverts à tous, sans
+> connexion (le plan prévoyait les agents connectés ; seul le Partage de données demande une connexion). Les passages ci-dessous qui disent le contraire sont remplacés par cette règle.
 
 ## Critère d'acceptation
 
@@ -51,8 +51,7 @@ puis redirigé (nouvel onglet), l'application en maintenance est désactivée da
   Conséquence : l'adresse d'accès n'est montrée qu'à l'administrateur.
 - **Idées d'application** : comme les demandes de logiciel, elles ont un statut et une réponse (non prévu en détail
   par EF-55, ajouté par cohérence avec EF-45) ; à confirmer.
-- **Droit d'ouvrir une application** : réservé aux agents connectés (le clic est compté, et la connexion sert à agir,
-  AD-11) ; les fiches se lisent sans connexion. Même règle que le téléchargement d'un outil.
+- **Accès à une application** : libre, sans connexion (mise à jour du 10/11/2026) ; le clic reste compté.
 - **Contrat du noyau** : `ReceiveOptions` gagne `extensions` et `maxMb` (ajout compatible) ; version du contrat
   inchangée (1.3.0) — à passer en 1.4.0 si vous préférez tracer l'ajout.
 

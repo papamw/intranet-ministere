@@ -33,7 +33,7 @@ formats ne sont **jamais** admis par la liste blanche générale du noyau (`file
 | `GET /applications?domain=` | `applications.read` (lecture libre) | Fiches visibles, par ordre d'affichage. **L'adresse d'accès n'est donnée qu'à l'administrateur** |
 | `POST /applications` | `applications.manage` | Crée une fiche. Adresses `url` et `guideUrl` : `http` ou `https` seulement, sans identifiant |
 | `PATCH /applications/:id` | `applications.manage` | Modifie (statut, ordre, `visible: false` pour masquer…) |
-| `GET /applications/:id/open` | `applications.open` (agent connecté) | Compte le clic puis répond **302** vers l'adresse. **403** si l'application est en maintenance, 404 si elle est masquée |
+| `GET /applications/:id/open` | `applications.read` (lecture libre : **sans connexion**) | Compte le clic puis répond **302** vers l'adresse. **403** si l'application est en maintenance, 404 si elle est masquée |
 | `GET /applications/domains`, `POST`, `PATCH /:id`, `DELETE /:id` | lecture libre / `applications.manage` | Domaines (filtres) |
 | `POST /applications/ideas` | `applications.suggest` | « Proposer une idée » (`title`, `description`) ; notifie les administrateurs |
 | `GET /applications/ideas` | `applications.suggest` | L'administrateur voit toutes les idées, un agent les siennes |

@@ -467,7 +467,6 @@ export const fr = {
     open: 'Accéder à l’application',
     openApp: (name: string) => `Accéder à ${name}`,
     openNewTab: '(s’ouvre dans un nouvel onglet)',
-    loginToOpen: 'Se connecter pour accéder',
     guide: 'Guide d’utilisation',
     guideOf: (name: string) => `Guide d’utilisation de ${name}`,
     maintenance: 'En maintenance',

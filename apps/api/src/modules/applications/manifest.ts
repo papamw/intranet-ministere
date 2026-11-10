@@ -11,10 +11,9 @@ export default defineModule({
   row: 'main',
   order: 50,
   permissions: {
-    // Les fiches se lisent sans connexion (AD-11).
+    // Fiches et accès aux applications sont ouverts à tous, sans connexion (décision du 10/11/2026) : seul le Partage
+    // de données demande une connexion, selon la direction. Le visiteur ne reçoit qu'un droit de lecture.
     'applications.read': ['visitor', 'agent', 'contributor', 'editor', 'admin'],
-    // « Accéder à l'application » : le clic est compté, il demande une connexion.
-    'applications.open': ['agent', 'contributor', 'editor', 'admin'],
     // « Proposer une idée » (EF-55).
     'applications.suggest': ['agent', 'contributor', 'editor', 'admin'],
     'applications.manage': ['admin'],

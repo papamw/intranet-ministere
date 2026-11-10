@@ -117,7 +117,8 @@ export class ApplicationsController {
 
   /** Compte le clic puis redirige vers l'adresse de l'application (EF-51). */
   @Get(':id/open')
-  @RequirePermission('applications.open')
+  @OpenRead()
+  @RequirePermission('applications.read')
   async open(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
