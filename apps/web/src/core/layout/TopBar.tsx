@@ -38,7 +38,7 @@ function MobileLink({ item }: { item: NavItem }) {
   );
 }
 
-export function TopBar({ items }: { items: NavItem[] }) {
+export function TopBar({ items, logoSrc }: { items: NavItem[]; logoSrc?: string | null }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const panelId = useId();
   const burgerRef = useRef<HTMLButtonElement>(null);
@@ -67,7 +67,7 @@ export function TopBar({ items }: { items: NavItem[] }) {
   return (
     <header className={s.topbar}>
       <div className={s.brand}>
-        <img src={logoUrl} alt="" width={44} height={44} />
+        <img src={logoSrc ?? logoUrl} alt="" width={44} height={44} />
         <div className={s.brandText}>
           <span className={s.brandTitle}>Intranet</span>
           <span className={s.brandSub}>Infrastructures, Transports Terrestres et Aériens</span>

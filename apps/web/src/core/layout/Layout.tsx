@@ -1,5 +1,6 @@
 import { fr } from '../../i18n/fr';
 import { useOptionalProfile } from '../auth/AuthContext';
+import { useBranding } from '../branding/useBranding';
 import { MenuContext } from '../nav/MenuContext';
 import { ModuleRoutes } from '../nav/ModuleRoutes';
 import { useMenu } from '../nav/useMenu';
@@ -11,13 +12,14 @@ export function Layout() {
   // Connexion ou déconnexion : le menu est relu et la page rechargée avec les nouveaux droits (AD-11).
   const identity = useOptionalProfile()?.id ?? 'visiteur';
   const { state, retry, reload } = useMenu(identity);
+  const branding = useBranding();
   const items = state.status === 'ready' ? state.items : [];
   return (
     <>
       <a className={s.skip} href="#contenu">
         Aller au contenu
       </a>
-      <TopBar items={items} />
+      <TopBar items={items} logoSrc={branding.logoUrl} />
       <div className={s.body}>
         <Toolbar />
         <main id="contenu" className={s.main} tabIndex={-1}>
@@ -37,7 +39,8 @@ export function Layout() {
           )}
         </main>
         <footer className={s.footer}>
-          Ministère des Infrastructures, des Transports Terrestres et Aériens · DSSI
+          {branding.name ?? 'Ministère des Infrastructures, des Transports Terrestres et Aériens'} ·
+          DSSI
         </footer>
       </div>
     </>

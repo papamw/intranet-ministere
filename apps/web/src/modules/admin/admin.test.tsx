@@ -624,7 +624,7 @@ describe('Administration — journal d’audit (EF-06)', () => {
 });
 
 describe('Administration — navigation', () => {
-  it('relie les cinq sections et marque la section courante', async () => {
+  it('relie les sept sections et marque la section courante', async () => {
     mockApi({ 'GET /admin/modules': ok(MODULES), 'GET /admin/roles': ok(ROLES) });
     renderAdmin();
     const nav = screen.getByRole('navigation', { name: 'Administration' });
@@ -632,7 +632,15 @@ describe('Administration — navigation', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Modules', 'Utilisateurs', 'Rôles et accès', 'Journal d’audit', 'Fichiers']);
+    ).toEqual([
+      'Modules',
+      'Utilisateurs',
+      'Rôles et accès',
+      'Journal d’audit',
+      'Fichiers',
+      'Paramètres',
+      'Architecture',
+    ]);
     expect(within(nav).getByRole('link', { name: 'Modules' })).toHaveAttribute(
       'aria-current',
       'page',

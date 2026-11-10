@@ -18,6 +18,8 @@ const ROUTES = [
   '/applications/gestion',
   '/admin',
   '/admin/utilisateurs/import',
+  '/admin/parametres',
+  '/admin/architecture',
   '/recherche?q=budget',
 ];
 

@@ -414,6 +414,23 @@ export async function mockApi(
             ],
           }),
         );
+      case 'GET /admin/settings':
+        return route.fulfill(
+          json(200, {
+            ministryName: 'Ministère des Infrastructures, des Transports Terrestres et Aériens',
+            sessionIdleMinutes: 30,
+            maxFileSizeMb: 100,
+            allowedExtensions: ['pdf', 'docx', 'xlsx'],
+            availableExtensions: [
+              { extension: 'pdf', family: 'document' },
+              { extension: 'docx', family: 'document' },
+              { extension: 'xlsx', family: 'spreadsheet' },
+              { extension: 'csv', family: 'data' },
+            ],
+            maxFileSizeCeilingMb: 200,
+            logo: null,
+          }),
+        );
       case 'GET /admin/audit/actions':
         return route.fulfill(json(200, { items: ['auth.login', 'user.created'] }));
       default:
