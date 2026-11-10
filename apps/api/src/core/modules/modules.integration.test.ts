@@ -286,7 +286,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
         const res = await agent.get('/api/admin/modules').expect(200);
         expect(res.body.items.find((m: { id: string }) => m.id === 'news')).toMatchObject({
           name: 'Actualités et annonces',
-          version: '0.2.0',
+          version: '0.3.0',
           enabled: true,
           core: false,
           audience: [],

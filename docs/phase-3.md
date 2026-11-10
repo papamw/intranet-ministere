@@ -4,18 +4,18 @@ Branche : `phase-3-partage-donnees`. Exigences visées : EF-30 à EF-37, ES-03, 
 pièces jointes et image des actualités (EF-21, EF-22), « Documents récents » (EF-12), « document déposé dans mon
 espace » (EF-05). Plan et décisions : `docs/phase-3-plan.md`.
 
-**Statut : réalisée, acceptation à jouer.** Le code est livré et testé sans base ; les tests d'intégration de l'API et
-le parcours réel (critère d'acceptation) n'ont pas encore été exécutés, faute de PostgreSQL et de Docker sur la
-machine de développement (voir « Vérifié »).
+**Statut : réalisée, critère d'acceptation vérifié le 10/11/2026** sur la pile réelle (Nginx, API, PostgreSQL, ClamAV).
+En attente de votre validation avant la phase 4.
 
 ## Critère d'acceptation
 
 > Un fichier infecté de test est mis en quarantaine ; un agent n'ouvre pas un fichier d'une autre direction.
 
-Couvert par des tests écrits, **à exécuter avec la pile réelle** : EICAR en quarantaine avec le vrai `clamd`
-(`files.integration.test.ts`), accès refusé en 404 à un agent d'une autre direction
-(`documents.integration.test.ts`, `access.test.ts`), fichier infecté d'une actualité jamais servi
-(`attachments.integration.test.ts`).
+Joué avec la pile réelle (`npm run test:fullstack`, test « phase 3 ») : le fichier EICAR déposé est détecté par le vrai
+`clamd`, passe en quarantaine, n'est téléchargeable par personne, notifie le déposant, apparaît dans Administration >
+Fichiers et au journal d'audit ; un fichier sain d'une direction se télécharge (`attachment`, `nosniff`) pour un collègue
+et répond 404 à un agent d'une autre direction. Complété par les tests d'intégration (`files`, `documents`,
+`attachments`) et `access.test.ts`.
 
 ## Livré
 
@@ -36,8 +36,11 @@ Couvert par des tests écrits, **à exécuter avec la pile réelle** : EICAR en 
 | Playwright, API simulée (1440 px et 390 px) | 146 réussis, 10 ignorés (hors parcours réel) |
 | Accessibilité (axe-core) | pages du Partage de données, des actualités et d'Administration > Fichiers sans violation |
 | Typecheck, ESLint, Prettier | 0 erreur |
-| Tests d'intégration de l'API (PostgreSQL) | **non exécutés** sur le dernier état (aucune base disponible) |
-| Parcours réel Docker (acceptation) | **non exécuté** |
+| Tests d'intégration de l'API (PostgreSQL, base neuve) | 356 réussis, 3 ignorés (ClamAV réel, `CLAMD_TEST_HOST`, couverts par le parcours réel) |
+| Parcours réel Docker (acceptation) | 10 réussis sur 10 |
+
+Les tests d'intégration partagent une base : relancés plusieurs fois sur la même base, celui de la file de modération
+des actualités finit par dépasser sa page de 50 ; recréer la base pour un essai propre (comme l'intégration continue).
 
 ## Écarts et décisions (à confirmer)
 
@@ -50,6 +53,5 @@ Couvert par des tests écrits, **à exécuter avec la pile réelle** : EICAR en 
 
 ## Reste à faire
 
-- **Exécuter** les tests d'intégration de l'API et le parcours réel Docker, puis corriger ce qu'ils révèlent.
 - Ajouter un parcours e2e des pièces jointes d'actualité (envoi réel d'un fichier) à `fullstack.spec.ts`.
 - Phase 6 : signatures ClamAV hors ligne, essai manuel au clavier et avec NVDA des nouvelles pages.

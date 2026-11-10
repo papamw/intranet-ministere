@@ -87,6 +87,12 @@ describe.skipIf(!TEST_DATABASE_URL)('Actualités : image et pièces jointes (EF-
     categoryId = (await prisma.category.findFirstOrThrow()).id;
   });
   afterAll(async () => {
+    // Les analyses en attente pointent vers un dossier temporaire supprimé à la fermeture : on les retire, pour
+    // que les autres fichiers de test, qui partagent la base, n'en héritent pas.
+    await prisma?.job.deleteMany({ where: { type: SCAN_JOB, status: 'pending' } });
+    // Rien ne doit rester en base : le test du noyau compte les fichiers en attente.
+    await prisma?.newsAttachment.deleteMany({});
+    await prisma?.storedFile.deleteMany({ where: { ownerModule: 'news' } });
     await app?.close();
     await prisma?.$disconnect();
   });

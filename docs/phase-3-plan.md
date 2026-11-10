@@ -9,7 +9,7 @@ actualités (EF-21, EF-22), bloc « Documents récents » (EF-12), notification 
 Critère d'acceptation : _un fichier infecté de test est mis en quarantaine ; un agent n'ouvre pas un fichier d'une autre
 direction._
 
-**Statut : réalisée, acceptation à jouer** — bilan dans `docs/phase-3.md`.
+**Statut : réalisée, acceptation vérifiée** — bilan dans `docs/phase-3.md`.
 
 ## Ce que la phase 3 apporte au noyau
 

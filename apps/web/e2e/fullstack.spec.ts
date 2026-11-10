@@ -18,20 +18,22 @@ async function signIn(page: Page, password: string) {
   await page.getByRole('button', { name: 'Se connecter' }).click();
 }
 
-test('un visiteur est renvoyé à la connexion ; un mauvais mot de passe est refusé', async ({
+test('un visiteur lit sans connexion mais est renvoyé à la connexion pour agir ; un mauvais mot de passe est refusé', async ({
   page,
 }) => {
-  await page.goto('/outils');
+  // Lecture libre (AD-11) : le menu et l'accueil s'ouvrent sans connexion ; l'administration et les écrans protégés non.
+  expect((await page.request.get('/api/menu')).status()).toBe(200);
+  expect((await page.request.get('/api/admin/modules')).status()).toBe(401);
+  await page.goto('/mot-de-passe');
   await expect(page).toHaveURL(/\/connexion$/);
   await signIn(page, 'mauvais-mot-de-passe-1');
   await expect(page.getByRole('alert')).toContainText('Identifiant ou mot de passe incorrect');
-  expect((await page.request.get('/api/menu')).status()).toBe(401);
 });
 
 test('le mot de passe provisoire doit être changé avant d’accéder à l’intranet', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/connexion');
   await signIn(page, provisional!);
   await expect(page).toHaveURL(/\/mot-de-passe$/);
   await expect(page.getByRole('navigation')).toHaveCount(0);
@@ -215,7 +217,11 @@ test('administration : le journal d’audit montre les actions, sans mot de pass
 });
 
 /** Crée un compte par l'API d'administration, puis ouvre une session dans un navigateur séparé (changement du mot de passe provisoire compris). */
-async function openSession(admin: Page, browser: Browser, who: { roles: string[]; first: string }) {
+async function openSession(
+  admin: Page,
+  browser: Browser,
+  who: { roles: string[]; first: string; departmentId?: string },
+) {
   const profile = await (await admin.request.get('/api/auth/me')).json();
   const tag = `${who.first.slice(0, 1)}${Date.now().toString().slice(-7)}${Math.floor(Math.random() * 90 + 10)}`;
   const created = await admin.request.post('/api/admin/users', {
@@ -225,6 +231,7 @@ async function openSession(admin: Page, browser: Browser, who: { roles: string[]
       lastName: 'TEST',
       email: `${tag.toLowerCase()}@example.test`,
       roles: who.roles,
+      ...(who.departmentId ? { departmentId: who.departmentId } : {}),
     },
     headers: { 'X-CSRF-Token': profile.csrfToken },
   });
@@ -379,12 +386,131 @@ test('phase 2 — un éditeur publie une annonce : elle apparaît à l’accueil
   await Promise.all([writer.context.close(), reviewer.context.close(), reader.context.close()]);
 });
 
+// Chaîne de test EICAR : inoffensive, reconnue par tous les antivirus (ClamAV compris).
+const EICAR = 'X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*';
+const PDF = Buffer.from(
+  '%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+);
+
+test('phase 3 — un fichier infecté est mis en quarantaine ; un agent n’ouvre pas le fichier d’une autre direction', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const admin = await (await page.request.get('/api/auth/me')).json();
+  const { items: departments } = await (await page.request.get('/api/admin/departments')).json();
+  const [deptA, deptB] = departments as { id: string }[];
+
+  const depositor = await openSession(page, browser, {
+    roles: ['agent', 'contributor'],
+    first: 'Deposant',
+    departmentId: deptA!.id,
+  });
+  const colleague = await openSession(page, browser, {
+    roles: ['agent'],
+    first: 'Collegue',
+    departmentId: deptA!.id,
+  });
+  const outsider = await openSession(page, browser, {
+    roles: ['agent'],
+    first: 'Externe',
+    departmentId: deptB!.id,
+  });
+  const csrf = async (p: Page) => (await (await p.request.get('/api/auth/me')).json()).csrfToken;
+  const dCsrf = await csrf(depositor.page);
+
+  const spaces = (await (await depositor.page.request.get('/api/documents/spaces')).json())
+    .items as { id: string; mine: boolean }[];
+  const space = spaces.find((x) => x.mine)!;
+  const upload = (name: string, buffer: Buffer) =>
+    depositor.page.request.post(`/api/documents/spaces/${space.id}/files`, {
+      headers: { 'X-CSRF-Token': dCsrf },
+      multipart: {
+        file: { name, mimeType: 'application/octet-stream', buffer },
+        accessLevel: 'department',
+      },
+    });
+  const stamp = Date.now();
+  const clean = await upload(`budget-${stamp}.pdf`, PDF);
+  expect(clean.status()).toBe(201);
+  const infected = await upload(`virus-${stamp}.txt`, Buffer.from(EICAR));
+  expect(infected.status()).toBe(201);
+  const cleanId = (await clean.json()).id as string;
+  const infectedId = (await infected.json()).id as string;
+
+  // 1. Le vrai ClamAV analyse : le fichier sain est publié, EICAR est mis en quarantaine.
+  const statusOf = async (id: string) => {
+    const list = await (await depositor.page.request.get('/api/documents/mine?pageSize=50')).json();
+    return list.items.find((f: { id: string }) => f.id === id)?.status as string | undefined;
+  };
+  await expect
+    .poll(() => statusOf(infectedId), { timeout: 150_000, intervals: [2_000] })
+    .toBe('infected');
+  await expect.poll(() => statusOf(cleanId), { timeout: 60_000, intervals: [2_000] }).toBe('clean');
+
+  // 2. Le fichier infecté n'est servi à personne, l'administrateur compris ; le déposant est notifié.
+  for (const who of [depositor, colleague, outsider]) {
+    expect(
+      (await who.page.request.get(`/api/documents/files/${infectedId}/download`)).status(),
+    ).toBe(404);
+  }
+  expect((await page.request.get(`/api/documents/files/${infectedId}/download`)).status()).toBe(
+    404,
+  );
+  await expect
+    .poll(async () => {
+      const n = await (await depositor.page.request.get('/api/notifications?pageSize=50')).json();
+      return n.items.some((x: { type: string }) => x.type === 'documents.quarantined');
+    })
+    .toBe(true);
+
+  // 3. L'administrateur voit le fichier dans Administration > Fichiers.
+  await page.goto('/admin/fichiers');
+  const table = page.getByRole('table', { name: 'Fichiers déposés' });
+  await expect(table.getByText(`virus-${stamp}.txt`)).toBeVisible();
+  await expect(table.getByText(/Eicar/i).first()).toBeVisible();
+
+  // 4. Un agent de la même direction ouvre le fichier sain ; un agent d'une autre direction reçoit 404 (ES-03).
+  const ok = await colleague.page.request.get(`/api/documents/files/${cleanId}/download`);
+  expect(ok.status()).toBe(200);
+  expect(ok.headers()['content-disposition']).toContain('attachment');
+  expect(ok.headers()['x-content-type-options']).toBe('nosniff');
+  expect((await outsider.page.request.get(`/api/documents/files/${cleanId}`)).status()).toBe(404);
+  expect(
+    (await outsider.page.request.get(`/api/documents/files/${cleanId}/download`)).status(),
+  ).toBe(404);
+  const seen = await (
+    await outsider.page.request.get(`/api/documents/spaces/${space.id}/files?pageSize=100`)
+  ).json();
+  expect(JSON.stringify(seen)).not.toContain(`budget-${stamp}.pdf`);
+
+  // 5. Le fichier infecté est tracé au journal d'audit.
+  const audit = await (
+    await page.request.get('/api/admin/audit?action=core.files.quarantined&pageSize=50')
+  ).json();
+  expect(admin.csrfToken).toBeTruthy();
+  // L'audit porte l'identifiant du fichier stocké (noyau), pas celui du document : on retrouve le nom et la signature.
+  expect(JSON.stringify(audit)).toContain(`virus-${stamp}.txt`);
+  expect(JSON.stringify(audit)).toContain('Eicar-Test-Signature');
+
+  expect([...depositor.csp, ...colleague.csp, ...outsider.csp]).toEqual([]);
+  await Promise.all([
+    depositor.context.close(),
+    colleague.context.close(),
+    outsider.context.close(),
+  ]);
+});
+
 test('la déconnexion ferme la session côté serveur', async ({ page }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);
   await page.getByRole('button', { name: /Administrateur · DSSI/ }).click();
   await page.getByRole('button', { name: 'Se déconnecter' }).click();
-  await expect(page).toHaveURL(/\/connexion$/);
+  // Lecture libre (AD-11) : on reste sur l'accueil, en visiteur ; la session, elle, est fermée côté serveur.
+  await expect(page.getByRole('link', { name: 'Se connecter' })).toBeVisible();
   expect((await page.request.get('/api/auth/me')).status()).toBe(401);
-  expect((await page.request.get('/api/menu')).status()).toBe(401);
+  expect((await page.request.get('/api/admin/modules')).status()).toBe(401);
 });
