@@ -27,6 +27,10 @@ const PERMISSIONS = [
   'tools.download',
   'tools.request',
   'tools.manage',
+  'applications.read',
+  'applications.open',
+  'applications.suggest',
+  'applications.manage',
 ];
 
 const notificationsSeed = () => [
@@ -304,6 +308,63 @@ export async function mockApi(
                 status: 'received',
                 response: null,
                 requester: 'Moussa Fall',
+                createdAt: '2026-11-05T09:00:00.000Z',
+                updatedAt: '2026-11-05T09:00:00.000Z',
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 25,
+          }),
+        );
+      case 'GET /applications/domains':
+        return route.fulfill(
+          json(200, {
+            items: [
+              { id: 'd-adm', name: 'Administration', sortOrder: 10, applications: 2 },
+              { id: 'd-rh', name: 'Ressources humaines', sortOrder: 20, applications: 1 },
+            ],
+          }),
+        );
+      case 'GET /applications': {
+        const app = (id: string, name: string, extra: Record<string, unknown> = {}) => ({
+          id,
+          name,
+          abbreviation: name.slice(0, 3).toUpperCase(),
+          domainId: 'd-adm',
+          description: `Description de ${name}.`,
+          service: 'DSSI',
+          status: 'production',
+          guideUrl: null,
+          sortOrder: 10,
+          visible: true,
+          url: 'https://app.intranet.example.test/',
+          clicks: 0,
+          ...extra,
+        });
+        return route.fulfill(
+          json(200, {
+            items: [
+              app('a-1', 'Gestion du courrier', {
+                guideUrl: 'https://docs.intranet.example.test/c.pdf',
+              }),
+              app('a-2', 'Congés et absences', { domainId: 'd-rh', status: 'test' }),
+              app('a-3', 'Parc informatique', { status: 'maintenance' }),
+            ],
+          }),
+        );
+      }
+      case 'GET /applications/ideas':
+        return route.fulfill(
+          json(200, {
+            items: [
+              {
+                id: 'i-1',
+                title: 'Suivi des missions',
+                description: 'Pour suivre les ordres de mission de bout en bout.',
+                status: 'received',
+                response: null,
+                author: 'Moussa Fall',
                 createdAt: '2026-11-05T09:00:00.000Z',
                 updatedAt: '2026-11-05T09:00:00.000Z',
               },

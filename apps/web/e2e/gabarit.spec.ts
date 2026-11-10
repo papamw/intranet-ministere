@@ -68,7 +68,7 @@ test.describe('gabarit — ordinateur', () => {
       ['Actualités et annonces', 'Actualités et annonces'],
       ['Partage de données', 'Partage de données'],
       ['Outils informatiques', 'Outils informatiques'],
-      ['Applications DSSI', 'Applications DSSI'],
+      ['Applications DSSI', 'Applications développées par la DSSI'],
       ['Administration', 'Administration des modules'],
       ['Accueil', 'Bonjour, Awa'],
     ] as const) {

@@ -14,6 +14,8 @@ const ROUTES = [
   '/outils/demandes',
   '/outils/gestion',
   '/applications',
+  '/applications/idees',
+  '/applications/gestion',
   '/admin',
 ];
 
