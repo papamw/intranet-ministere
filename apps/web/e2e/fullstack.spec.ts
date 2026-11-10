@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 
 /**
@@ -502,6 +503,190 @@ test('phase 3 — un fichier infecté est mis en quarantaine ; un agent n’ouvr
     colleague.context.close(),
     outsider.context.close(),
   ]);
+});
+
+test('phase 4 — un outil est ajouté, téléchargé et son empreinte vérifiée ; une application est créée et son lien s’ouvre', async ({
+  page,
+  browser,
+  playwright,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const adminCsrf = (await (await page.request.get('/api/auth/me')).json()).csrfToken as string;
+  const headers = { 'X-CSRF-Token': adminCsrf };
+  const stamp = Date.now();
+
+  // 1. L'administrateur ajoute un outil et dépose un exécutable (faux, mais de type réel « exécutable Windows »).
+  const { items: categories } = await (await page.request.get('/api/tools/categories')).json();
+  const created = await page.request.post('/api/tools', {
+    headers,
+    data: {
+      name: `Outil ${stamp}`,
+      abbreviation: 'OT',
+      categoryId: categories[0].id,
+      description: 'Outil créé par le parcours réel.',
+      platforms: ['Windows'],
+    },
+  });
+  expect(created.status()).toBe(201);
+  const toolId = (await created.json()).id as string;
+  const exe = Buffer.alloc(2048);
+  exe.write('MZ');
+  exe.writeUInt32LE(0x80, 0x3c);
+  exe.write('PE\0\0', 0x80, 'latin1');
+  exe.write(`parcours-reel-${stamp}`, 0x200, 'latin1');
+  const uploaded = await page.request.post(`/api/tools/${toolId}/versions`, {
+    headers,
+    multipart: {
+      version: '1.0.0',
+      file: { name: 'setup.exe', mimeType: 'application/octet-stream', buffer: exe },
+    },
+  });
+  expect(uploaded.status()).toBe(201);
+  const expected = createHash('sha256').update(exe).digest('hex');
+  expect((await uploaded.json()).sha256).toBe(expected);
+
+  // 2. Le vrai ClamAV analyse le fichier : tant qu'il n'est pas sain, un agent ne le voit pas.
+  await expect
+    .poll(
+      async () =>
+        ((await (await page.request.get(`/api/tools/${toolId}`)).json()).latest
+          ?.scanStatus as string) ?? '',
+      { timeout: 150_000, intervals: [2_000] },
+    )
+    .toBe('clean');
+
+  // 3. Un agent connecté voit la carte, l'empreinte et les commandes de vérification, puis télécharge.
+  const agent = await openSession(page, browser, { roles: ['agent'], first: 'Agent' });
+  await agent.page.goto('/outils');
+  const card = agent.page.getByRole('article', { name: `Outil ${stamp}` });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Empreinte SHA-256' }).click();
+  await expect(card.getByText(expected)).toBeVisible();
+  await expect(card.getByText('certutil -hashfile setup.exe SHA256')).toBeVisible();
+  await expect(card.getByText('sha256sum setup.exe')).toBeVisible();
+
+  const download = await agent.page.request.get(`/api/tools/${toolId}/download`);
+  expect(download.status()).toBe(200);
+  expect(download.headers()['content-disposition']).toContain('attachment');
+  expect(download.headers()['x-content-type-options']).toBe('nosniff');
+  // C'est ce que `certutil -hashfile` calcule sur le fichier téléchargé : la même empreinte que celle affichée.
+  expect(
+    createHash('sha256')
+      .update(await download.body())
+      .digest('hex'),
+  ).toBe(expected);
+
+  // 4. Un visiteur lit le catalogue mais ne télécharge pas ; un agent n'ajoute rien (ES-06).
+  const visitor = await playwright.request.newContext({
+    baseURL: process.env.FULLSTACK_URL ?? 'http://localhost:8080',
+  });
+  expect((await visitor.get('/api/tools')).status()).toBe(200);
+  expect((await visitor.get(`/api/tools/${toolId}/download`)).status()).toBe(401);
+  await visitor.dispose();
+  const agentCsrf = (await (await agent.page.request.get('/api/auth/me')).json())
+    .csrfToken as string;
+  expect(
+    (
+      await agent.page.request.post('/api/tools', {
+        headers: { 'X-CSRF-Token': agentCsrf },
+        data: {
+          name: 'Pirate',
+          abbreviation: 'PI',
+          categoryId: categories[0].id,
+          description: 'Interdit.',
+          platforms: ['Windows'],
+        },
+      })
+    ).status(),
+  ).toBe(403);
+  expect(
+    (
+      await agent.page.request.post(`/api/tools/${toolId}/versions`, {
+        headers: { 'X-CSRF-Token': agentCsrf },
+        multipart: {
+          version: '9.9.9',
+          file: { name: 'x.exe', mimeType: 'application/octet-stream', buffer: exe },
+        },
+      })
+    ).status(),
+  ).toBe(403);
+
+  // 5. L'administrateur crée une application ; son lien s'ouvre (le clic est compté puis redirigé par le serveur).
+  const { items: domains } = await (await page.request.get('/api/applications/domains')).json();
+  const target = new URL('/api/health', process.env.FULLSTACK_URL ?? 'http://localhost:8080').href;
+  const appCreated = await page.request.post('/api/applications', {
+    headers,
+    data: {
+      name: `Application ${stamp}`,
+      abbreviation: 'AP',
+      domainId: domains[0].id,
+      description: 'Application créée par le parcours réel.',
+      service: 'DSSI',
+      url: target,
+    },
+  });
+  expect(appCreated.status()).toBe(201);
+  const appId = (await appCreated.json()).id as string;
+  const maint = await page.request.post('/api/applications', {
+    headers,
+    data: {
+      name: `Maintenance ${stamp}`,
+      abbreviation: 'MT',
+      domainId: domains[0].id,
+      description: 'Application en maintenance.',
+      service: 'DSSI',
+      url: target,
+      status: 'maintenance',
+    },
+  });
+  const maintId = (await maint.json()).id as string;
+
+  await agent.page.goto('/applications');
+  const appCard = agent.page.getByRole('article', { name: `Application ${stamp}` });
+  await expect(appCard).toBeVisible();
+  const [popup] = await Promise.all([
+    agent.page.waitForEvent('popup'),
+    appCard.getByRole('link', { name: /Accéder à/ }).click(),
+  ]);
+  await popup.waitForLoadState();
+  expect(new URL(popup.url()).pathname).toBe('/api/health');
+  await popup.close();
+  await expect(
+    agent.page.getByRole('article', { name: `Maintenance ${stamp}` }).getByRole('button', {
+      name: 'Accéder à l’application',
+    }),
+  ).toBeDisabled();
+  expect(
+    (
+      await agent.page.request.get(`/api/applications/${maintId}/open`, { maxRedirects: 0 })
+    ).status(),
+  ).toBe(403);
+  const listed = (await (await page.request.get('/api/applications')).json()).items.find(
+    (a: { id: string }) => a.id === appId,
+  );
+  expect(listed.clicks).toBe(1);
+  // L'adresse d'accès n'est montrée qu'à l'administrateur.
+  const forAgent = (await (await agent.page.request.get('/api/applications')).json()).items.find(
+    (a: { id: string }) => a.id === appId,
+  );
+  expect(forAgent.url).toBeUndefined();
+
+  // 6. Les actions sensibles sont au journal d'audit, et aucune règle de sécurité du navigateur n'a été violée.
+  const audit = await (await page.request.get('/api/admin/audit?pageSize=100')).json();
+  const actions = audit.items.map((a: { action: string }) => a.action);
+  expect(actions).toEqual(
+    expect.arrayContaining([
+      'tools.created',
+      'tools.version_added',
+      'tools.downloaded',
+      'applications.created',
+    ]),
+  );
+  expect(agent.csp).toEqual([]);
+  await agent.context.close();
 });
 
 test('la déconnexion ferme la session côté serveur', async ({ page }) => {

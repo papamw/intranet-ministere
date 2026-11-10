@@ -5,6 +5,7 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 - `docs/cahier-des-charges.md` : cahier des charges complet (exigences, plan en 8 phases, recette).
 - `docs/maquette/` : maquette de référence (voir `LISEZMOI.md` dans ce dossier).
 - `docs/phase-3.md` : bilan de la phase 3 (partage de données, fichiers, antivirus) ; `docs/phase-3-plan.md` : plan et décisions.
+- `docs/phase-4.md` : bilan de la phase 4 (outils informatiques, applications DSSI) ; `docs/phase-4-plan.md` : plan et décisions ; `docs/tools-api.md` : routes des deux modules.
 - `docs/files.md` : fichiers du noyau (stockage, contrôle du dépôt, antivirus, quarantaine, téléchargement).
 - `docs/phase-2.md` : bilan de la phase 2 ; `docs/phase-2-plan.md` : son plan et ses décisions.
 - `docs/news-api.md` : API du module Actualités.

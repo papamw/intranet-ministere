@@ -5,8 +5,7 @@ Exigences visées (section 10) : EF-40 à EF-45 (outils), EF-50 à EF-55 (applic
 Critère d'acceptation : _un outil est ajouté, téléchargé et son empreinte vérifiée avec `certutil` ; une application est
 créée et son lien s'ouvre._
 
-**Statut : plan à valider.** Les modules `tools` et `applications` existent aujourd'hui comme emplacements « bientôt
-disponible » dans le menu.
+**Statut : réalisée, acceptation vérifiée** — bilan dans `docs/phase-4.md` (écarts par rapport à ce plan inclus).
 
 ## Ce que la phase 4 réutilise du noyau
 
