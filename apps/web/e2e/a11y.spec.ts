@@ -11,6 +11,8 @@ const ROUTES = [
   '/documents/mes-fichiers',
   '/documents/corbeille',
   '/outils',
+  '/outils/demandes',
+  '/outils/gestion',
   '/applications',
   '/admin',
 ];

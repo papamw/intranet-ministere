@@ -8,7 +8,7 @@ test.describe('connexion (API simulée)', () => {
     await mockApi(page, { authenticated: false });
     await page.goto('/outils');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Outils informatiques');
-    await page.getByRole('link', { name: 'Se connecter' }).click();
+    await page.getByRole('link', { name: 'Se connecter', exact: true }).click();
     await expect(page).toHaveURL(/\/connexion$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connexion');
 
@@ -49,7 +49,7 @@ test.describe('connexion (API simulée)', () => {
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenue sur l’intranet');
-    await expect(page.getByRole('link', { name: 'Se connecter' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
   });
 
   test('tout se fait au clavier : lien d’évitement en premier, formulaire rempli et envoyé sans souris', async ({

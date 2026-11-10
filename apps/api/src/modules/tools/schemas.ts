@@ -4,7 +4,7 @@ const name = z.string().trim().min(2, 'Nom trop court').max(80, 'Nom trop long (
 const abbreviation = z
   .string()
   .trim()
-  .regex(/^[\p{L}\p{N}]{2,4}$/u, 'Pictogramme : 2 à 4 lettres ou chiffres')
+  .regex(/^[\p{L}\p{N}+#]{2,4}$/u, 'Pictogramme : 2 à 4 caractères (lettres, chiffres, + ou #)')
   .transform((v) => v.toUpperCase());
 const platforms = z
   .array(z.string().trim().min(2).max(30))

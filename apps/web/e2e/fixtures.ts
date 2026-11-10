@@ -23,6 +23,10 @@ const PERMISSIONS = [
   'news.manage',
   'documents.read',
   'documents.upload',
+  'tools.read',
+  'tools.download',
+  'tools.request',
+  'tools.manage',
 ];
 
 const notificationsSeed = () => [
@@ -226,6 +230,82 @@ export async function mockApi(
                 scanResult: 'Eicar-Test-Signature',
                 ownerModule: 'documents',
                 createdAt: '2026-11-05T09:30:15.000Z',
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 25,
+          }),
+        );
+      case 'GET /tools/categories':
+        return route.fulfill(
+          json(200, {
+            items: [
+              { id: 'c-office', name: 'Bureautique', sortOrder: 10, tools: 1 },
+              { id: 'c-sec', name: 'Sécurité', sortOrder: 20, tools: 1 },
+            ],
+          }),
+        );
+      case 'GET /tools':
+        return route.fulfill(
+          json(200, {
+            items: [
+              {
+                id: 't-pack',
+                name: 'Poste de travail standard',
+                abbreviation: 'PTS',
+                categoryId: 'c-office',
+                description: 'L’ensemble des outils de base pour un nouveau poste.',
+                platforms: ['Windows'],
+                featured: true,
+                active: true,
+                downloads: 3,
+                latest: {
+                  id: 'v-1',
+                  version: '2026.1',
+                  name: 'pack-poste.zip',
+                  size: 52_000_000,
+                  sha256: 'a'.repeat(64),
+                  publishedAt: '2026-11-05T09:00:00.000Z',
+                  scanStatus: 'clean',
+                },
+              },
+              {
+                id: 't-zip',
+                name: '7-Zip',
+                abbreviation: '7z',
+                categoryId: 'c-office',
+                description: 'Compression et décompression d’archives.',
+                platforms: ['Windows', 'Linux'],
+                featured: false,
+                active: true,
+                downloads: 0,
+                latest: {
+                  id: 'v-2',
+                  version: '23.01',
+                  name: '7z-setup.exe',
+                  size: 1_500_000,
+                  sha256: 'b'.repeat(64),
+                  publishedAt: '2026-11-05T09:00:00.000Z',
+                  scanStatus: 'clean',
+                },
+              },
+            ],
+          }),
+        );
+      case 'GET /tools/requests':
+        return route.fulfill(
+          json(200, {
+            items: [
+              {
+                id: 'r-1',
+                title: 'Éditeur de PDF',
+                justification: 'Pour annoter les dossiers de la direction.',
+                status: 'received',
+                response: null,
+                requester: 'Moussa Fall',
+                createdAt: '2026-11-05T09:00:00.000Z',
+                updatedAt: '2026-11-05T09:00:00.000Z',
               },
             ],
             total: 1,
