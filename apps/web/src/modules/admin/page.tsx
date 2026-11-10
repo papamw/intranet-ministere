@@ -3,6 +3,7 @@ import { fr } from '../../i18n/fr';
 import s from './admin.module.css';
 import { AuditSection } from './AuditSection';
 import { FilesSection } from './FilesSection';
+import { ImportSection } from './ImportSection';
 import { ModulesSection } from './ModulesSection';
 import { RolesSection } from './RolesSection';
 import { UsersSection } from './UsersSection';
@@ -23,6 +24,7 @@ export default function AdminPage() {
       <Routes>
         <Route index element={<ModulesSection />} />
         <Route path="utilisateurs" element={<UsersSection />} />
+        <Route path="utilisateurs/import" element={<ImportSection />} />
         <Route path="roles" element={<RolesSection />} />
         <Route path="journal" element={<AuditSection />} />
         <Route path="fichiers" element={<FilesSection />} />

@@ -43,9 +43,26 @@ export function AuditSection() {
       setPage(1);
     };
 
+  // Même filtres que la liste, sans pagination (EF-64).
+  const exportParams = new URLSearchParams();
+  if (action) exportParams.set('action', action);
+  if (from) exportParams.set('from', `${from}T00:00:00.000Z`);
+  if (to) exportParams.set('to', `${to}T23:59:59.999Z`);
+
   return (
     <>
-      <SectionHead title={t.title} subtitle={t.subtitle} />
+      <SectionHead title={t.title} subtitle={t.subtitle}>
+        <a
+          className={ui.btnSecondary}
+          href={`/api/admin/audit/export?${exportParams}`}
+          aria-describedby="audit-export-help"
+        >
+          {t.export}
+        </a>
+      </SectionHead>
+      <p id="audit-export-help" className={ui.muted}>
+        {t.exportHelp}
+      </p>
       <section className={ui.card} aria-label={t.table}>
         <div className={ui.grid}>
           <SelectField

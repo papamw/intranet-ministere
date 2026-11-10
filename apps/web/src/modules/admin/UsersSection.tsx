@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useApi } from '../../core/api/useApi';
 import { SelectField, TextField } from '../../core/ui/Form';
 import { Pagination } from '../../core/ui/Pagination';
@@ -59,9 +60,14 @@ export function UsersSection() {
   return (
     <>
       <SectionHead title={t.title} subtitle={t.subtitle}>
-        <button type="button" className={ui.btn} onClick={() => setPanel({ mode: 'create' })}>
-          {t.create}
-        </button>
+        <div className={ui.row}>
+          <Link className={ui.btnSecondary} to="/admin/utilisateurs/import">
+            {t.import}
+          </Link>
+          <button type="button" className={ui.btn} onClick={() => setPanel({ mode: 'create' })}>
+            {t.create}
+          </button>
+        </div>
       </SectionHead>
 
       {panel && (
