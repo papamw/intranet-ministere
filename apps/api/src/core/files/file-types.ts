@@ -7,7 +7,14 @@
  */
 
 /** Familles des filtres de la page Partage de données (EF-31). */
-export type FileFamily = 'document' | 'spreadsheet' | 'presentation' | 'data' | 'image';
+export type FileFamily =
+  | 'document'
+  | 'spreadsheet'
+  | 'presentation'
+  | 'data'
+  | 'image'
+  /** Installateurs et archives de logiciels (catalogue d'outils, ES-06) : jamais admis par la liste blanche générale. */
+  | 'software';
 
 export interface KnownType {
   /** Type MIME attendu après détection par signature ; `text` = pas de signature, contenu texte exigé. */
@@ -50,7 +57,35 @@ export const KNOWN_TYPES: Record<string, KnownType> = {
   png: { detected: 'image/png', contentType: 'image/png', family: 'image' },
   jpg: { detected: 'image/jpeg', contentType: 'image/jpeg', family: 'image' },
   jpeg: { detected: 'image/jpeg', contentType: 'image/jpeg', family: 'image' },
+  // Logiciels : un module doit les demander explicitement (`ReceiveOptions.extensions`).
+  exe: {
+    detected: 'application/x-msdownload',
+    contentType: 'application/vnd.microsoft.portable-executable',
+    family: 'software',
+  },
+  msi: { detected: 'application/x-cfb', contentType: 'application/x-msi', family: 'software' },
+  '7z': {
+    detected: 'application/x-7z-compressed',
+    contentType: 'application/x-7z-compressed',
+    family: 'software',
+  },
+  deb: {
+    detected: 'application/x-deb',
+    contentType: 'application/vnd.debian.binary-package',
+    family: 'software',
+  },
+  rpm: { detected: 'application/x-rpm', contentType: 'application/x-rpm', family: 'software' },
+  iso: {
+    detected: 'application/x-iso9660-image',
+    contentType: 'application/x-iso9660-image',
+    family: 'software',
+  },
 };
+
+/** Extensions des logiciels, que seul un module qui les demande peut recevoir. */
+export const SOFTWARE_EXTENSIONS = Object.entries(KNOWN_TYPES)
+  .filter(([, t]) => t.family === 'software')
+  .map(([ext]) => ext);
 
 /** Extensions de chaque famille, pour filtrer une liste (EF-31). */
 export const extensionsOf = (family: FileFamily): string[] =>

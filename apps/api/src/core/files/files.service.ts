@@ -54,6 +54,10 @@ export interface FileOwnerHooks {
 export interface ReceiveOptions {
   ownerModule: string;
   uploadedById: string;
+  /** Extensions admises à la place de la liste blanche générale (ex. les logiciels du catalogue d'outils). */
+  extensions?: string[];
+  /** Taille maximale en Mo à la place du paramètre général. */
+  maxMb?: number;
 }
 
 export interface Received {
@@ -135,7 +139,10 @@ export class FilesService implements OnModuleInit {
       'files.allowed_extensions',
       DEFAULT_SETTINGS['files.allowed_extensions'] as string[],
     );
-    const extensions = allowed.map((e) => e.toLowerCase()).filter((e) => e in KNOWN_TYPES);
+    // La liste blanche générale n'admet jamais de logiciel : seul un module qui les demande les reçoit.
+    const extensions = allowed
+      .map((e) => e.toLowerCase())
+      .filter((e) => e in KNOWN_TYPES && KNOWN_TYPES[e]!.family !== 'software');
     return { maxBytes: maxMb * MB, maxMb, extensions };
   }
 
@@ -147,7 +154,12 @@ export class FilesService implements OnModuleInit {
     if (!req.is('multipart/form-data')) {
       throw new BadRequestException('Envoi « multipart/form-data » attendu.');
     }
-    const { maxBytes, maxMb, extensions } = await this.limits();
+    const general = await this.limits();
+    const maxMb = options.maxMb ?? general.maxMb;
+    const maxBytes = maxMb * MB;
+    const extensions = options.extensions?.length
+      ? options.extensions.map((e) => e.toLowerCase()).filter((e) => e in KNOWN_TYPES)
+      : general.extensions;
     const fields: Record<string, string> = {};
 
     let parser: busboy.Busboy;
