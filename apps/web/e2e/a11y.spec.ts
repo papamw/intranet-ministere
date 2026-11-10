@@ -17,6 +17,7 @@ const ROUTES = [
   '/applications/idees',
   '/applications/gestion',
   '/admin',
+  '/recherche?q=budget',
 ];
 
 for (const route of ROUTES) {
@@ -215,4 +216,14 @@ test('@a11y axe-core sans erreur : Partage de données sans connexion', async ({
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+});
+
+test('@a11y la recherche se lance depuis la barre du haut, au clavier', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/');
+  await page.getByRole('searchbox', { name: 'Recherche' }).fill('budget');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/recherche\?q=budget$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Résultats pour « budget »');
+  await expect(page.getByRole('link', { name: 'Budget 2027 de la direction' })).toBeVisible();
 });

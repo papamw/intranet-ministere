@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { fr } from '../../i18n/fr';
 import { EmptyPage } from '../../pages/EmptyPage';
+import { SearchPage } from '../search/SearchPage';
 import { pageForModule } from './modulePages';
 import type { NavItem } from './navItems';
 
@@ -25,6 +26,7 @@ export function ModuleRoutes({ items }: { items: NavItem[] }) {
               element={<ModulePage item={i} />}
             />
           ))}
+        <Route path="/recherche" element={<SearchPage />} />
         <Route
           path="*"
           element={<EmptyPage title={fr.pages.notFound} text={fr.pages.notFoundText} />}

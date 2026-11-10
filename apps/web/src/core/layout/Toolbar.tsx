@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { fr } from '../../i18n/fr';
 import { useOptionalProfile } from '../auth/AuthContext';
 import { LOGIN_PATH } from '../auth/RequireAuth';
@@ -6,16 +7,27 @@ import { NotificationBell } from '../notifications/NotificationBell';
 import { UserMenu } from './UserMenu';
 import s from './Toolbar.module.css';
 
-/**
- * Barre blanche : recherche globale, cloche de notifications, profil.
- * La recherche (EF-04) arrive en phase 5.
- */
+/** Barre blanche : recherche globale (EF-04), cloche de notifications, profil. */
 export function Toolbar() {
   const profile = useOptionalProfile();
   const location = useLocation();
+  const navigate = useNavigate();
+  const [text, setText] = useState('');
+  // Sur la page de résultats, le champ reprend la recherche en cours ; ailleurs il se vide.
+  useEffect(() => {
+    setText(
+      location.pathname === '/recherche'
+        ? (new URLSearchParams(location.search).get('q') ?? '')
+        : '',
+    );
+  }, [location.pathname, location.search]);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    navigate(`/recherche?q=${encodeURIComponent(text.trim())}`);
+  };
   return (
     <div className={s.toolbar}>
-      <form className={s.search} role="search" onSubmit={(e) => e.preventDefault()}>
+      <form className={s.search} role="search" onSubmit={submit}>
         <svg
           width="20"
           height="20"
@@ -32,8 +44,11 @@ export function Toolbar() {
         </svg>
         <input
           type="search"
-          aria-label="Recherche"
-          placeholder="Rechercher un document, un outil, une actualité…"
+          aria-label={fr.search.label}
+          placeholder={fr.search.placeholder}
+          value={text}
+          maxLength={100}
+          onChange={(e) => setText(e.target.value)}
         />
       </form>
       {profile ? (

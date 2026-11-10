@@ -374,6 +374,46 @@ export async function mockApi(
             pageSize: 25,
           }),
         );
+      case 'GET /search':
+        return route.fulfill(
+          json(200, {
+            query: 'budget',
+            page: 1,
+            pageSize: 25,
+            total: 2,
+            groups: [
+              {
+                type: 'news',
+                label: 'Actualités et annonces',
+                total: 1,
+                hits: [
+                  {
+                    id: 'p-1',
+                    title: 'Budget 2027 de la direction',
+                    excerpt: '… le budget de la direction …',
+                    link: '/actualites/p-1',
+                    date: '2026-11-05T09:00:00.000Z',
+                    meta: 'Notes de service',
+                  },
+                ],
+              },
+              {
+                type: 'documents',
+                label: 'Partage de données',
+                total: 1,
+                hits: [
+                  {
+                    id: 'f-1',
+                    title: 'budget.xlsx',
+                    excerpt: '',
+                    link: '/documents/fichiers/f-1',
+                    meta: 'Direction des routes',
+                  },
+                ],
+              },
+            ],
+          }),
+        );
       case 'GET /admin/audit/actions':
         return route.fulfill(json(200, { items: ['auth.login', 'user.created'] }));
       default:

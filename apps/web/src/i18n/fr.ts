@@ -422,6 +422,23 @@ export const fr = {
       appsCount: (n: number) => `${n} application${n > 1 ? 's' : ''}`,
     },
   },
+  search: {
+    label: 'Recherche',
+    placeholder: 'Rechercher un document, un outil, une actualité…',
+    submit: 'Lancer la recherche',
+    title: (q: string) => `Résultats pour « ${q} »`,
+    pageTitle: 'Résultats de la recherche',
+    none: (q: string) => `Aucun résultat pour « ${q} ».`,
+    noneHint:
+      'Vérifiez l’orthographe, essayez un mot plus court ou moins de mots. La recherche porte sur les titres, les noms de fichiers et les descriptions, selon vos droits.',
+    count: (n: number) => `${n} résultat${n > 1 ? 's' : ''}`,
+    seeAll: (label: string, n: number) => `Voir les ${n} résultats : ${label}`,
+    allTypes: 'Revenir à tous les types',
+    unavailable: 'Cette catégorie n’a pas pu être consultée. Réessayez dans un instant.',
+    error: 'La recherche n’a pas pu aboutir.',
+    tooShort: 'Saisissez au moins 2 caractères pour lancer une recherche.',
+    published: (d: string) => `Du ${d}`,
+  },
   documents: {
     title: 'Partage de données',
     subtitle: 'Bibliothèque documentaire du ministère, organisée par espace et par niveau d’accès.',

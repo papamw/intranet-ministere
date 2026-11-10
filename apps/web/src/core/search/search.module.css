@@ -1,0 +1,50 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.groupTitle {
+  margin: 0;
+  font-size: 20px;
+}
+.hits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.hit {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: var(--blanc);
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-carte);
+  padding: 14px 18px;
+}
+.hitTitle {
+  font-weight: 600;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.hitMeta {
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
+.excerpt {
+  font-size: 14px;
+  line-height: 1.5;
+}
