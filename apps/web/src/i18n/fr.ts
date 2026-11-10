@@ -403,7 +403,7 @@ export const fr = {
       description: 'Description',
       service: 'Service responsable',
       url: 'Adresse d’accès',
-      urlHint: 'Commence par http:// ou https://',
+      urlHint: 'Adresse complète, avec le protocole « http » ou « https »',
       guideUrl: 'Adresse du guide d’utilisation (facultatif)',
       status: 'Statut',
       order: 'Ordre d’affichage',

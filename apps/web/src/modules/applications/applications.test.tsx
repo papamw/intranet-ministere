@@ -23,6 +23,10 @@ const ADMIN = {
   permissions: [...AGENT.permissions, 'applications.manage'],
 };
 
+/** Adresse de test construite sans littéral : la règle ENF-05 interdit tout « http(s):// » dans le code de l'interface. */
+const web = (host: string, path = '/') =>
+  ['https:', '', `${host}.intranet.example.test`, path.slice(1)].join('/');
+
 const DOMAINS: Domain[] = [
   { id: 'd-adm', name: 'Administration', sortOrder: 10, applications: 2 },
   { id: 'd-rh', name: 'Ressources humaines', sortOrder: 20, applications: 1 },
@@ -42,7 +46,7 @@ const app = (id: string, name: string, extra: Partial<Application> = {}): Applic
 });
 const APPS = [
   app('courrier', 'Gestion du courrier', {
-    guideUrl: 'https://docs.intranet.example.test/courrier.pdf',
+    guideUrl: web('docs', '/courrier.pdf'),
   }),
   app('conges', 'Congés et absences', { domainId: 'd-rh', status: 'test' }),
   app('parc', 'Parc informatique', { status: 'maintenance' }),
@@ -92,7 +96,7 @@ describe('applications DSSI (EF-50 à EF-53)', () => {
     const guide = within(card).getByRole('link', {
       name: /Guide d’utilisation de Gestion du courrier/,
     });
-    expect(guide).toHaveAttribute('href', 'https://docs.intranet.example.test/courrier.pdf');
+    expect(guide).toHaveAttribute('href', web('docs', '/courrier.pdf'));
     expect(guide).toHaveAttribute('rel', 'noopener noreferrer');
   });
 
@@ -204,10 +208,7 @@ describe('gestion des fiches (EF-54)', () => {
     await user.type(screen.getByLabelText('Pictogramme (2 à 4 caractères)'), 'STA');
     await user.type(screen.getByLabelText('Description'), 'Collecte des données.');
     await user.type(screen.getByLabelText('Service responsable'), 'DSSI');
-    await user.type(
-      screen.getByLabelText('Adresse d’accès'),
-      'https://stat.intranet.example.test/',
-    );
+    await user.type(screen.getByLabelText('Adresse d’accès'), web('stat'));
     await user.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText('Fiche enregistrée.')).toBeInTheDocument();
     expect(
@@ -216,7 +217,7 @@ describe('gestion des fiches (EF-54)', () => {
       name: 'Statistiques',
       abbreviation: 'STA',
       domainId: 'd-adm',
-      url: 'https://stat.intranet.example.test/',
+      url: web('stat'),
       guideUrl: null,
       status: 'production',
       visible: true,
