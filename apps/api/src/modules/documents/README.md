@@ -18,11 +18,11 @@ Espaces documentaires par direction, dossiers, niveaux d'accès par fichier, ver
 
 ## Règles d'accès (`access.ts`)
 
-| Niveau | Qui lit |
-| ------ | ------- |
-| Ministère | tout agent connecté |
+| Niveau    | Qui lit                                                                                 |
+| --------- | --------------------------------------------------------------------------------------- |
+| Ministère | tout agent connecté                                                                     |
 | Direction | les agents de la direction propriétaire de l'espace (n'existe pas dans l'espace commun) |
-| Restreint | les agents nommés et les agents des directions nommées |
+| Restreint | les agents nommés et les agents des directions nommées                                  |
 
 Toujours : le déposant et l'administrateur. Un fichier dont aucune version n'a passé l'analyse antivirus n'est
 visible que d'eux deux. Tout refus de lecture répond **404** (ES-03). La même règle est appliquée en mémoire
@@ -32,23 +32,23 @@ corbeille, par les contributeurs de l'espace.
 
 ## Routes
 
-| Méthode | Route | Droit | Rôle |
-| ------- | ----- | ----- | ---- |
-| GET | `/documents/spaces` | read | espaces visibles, avec `canContribute` et les niveaux proposés |
-| POST, PATCH | `/documents/spaces[/:id]` | manage | créer, renommer, ordonner, désactiver un espace |
-| GET, PUT | `/documents/spaces/:id/contributors` | manage | contributeurs désignés de l'espace commun |
-| GET | `/documents/spaces/:id/files` | read | dossiers et fichiers d'un dossier : `folderId`, `type`, `sort`, `order`, `page`, `pageSize` (25) |
-| GET | `/documents/spaces/:id/name-check` | upload | un fichier du même nom existe-t-il (avant d'envoyer) |
-| POST | `/documents/spaces/:id/files` | upload | dépôt `multipart/form-data` : `file`, `accessLevel`, `folderId`, `restrictedUsers`, `restrictedDepartments` (identifiants séparés par des virgules), `replace=true` |
-| POST | `/documents/spaces/:id/folders` | upload | créer un dossier |
-| GET | `/documents/mine` | read | « Parcourir mes fichiers » (EF-37), avec l'état de l'analyse |
-| GET | `/documents/files/:id` | read | fiche : versions, liste nommée (pour qui peut la changer), actions permises |
-| GET | `/documents/files/:id/download`, `/versions/:versionId/download` | read | téléchargement, tracé au journal |
-| PATCH | `/documents/files/:id` | read + règle | renommer (même extension), déplacer, changer le niveau d'accès |
-| DELETE, POST | `/documents/files/:id`, `/files/:id/restore` | read + règle | corbeille et restauration |
-| PATCH, DELETE, POST | `/documents/folders/:id`, `/folders/:id/restore` | upload | renommer, déplacer (sans cycle), corbeille avec le contenu, restauration |
-| GET | `/documents/trash` | read | corbeille des espaces où l'on contribue, et ses propres fichiers |
-| GET | `/documents/recipients?q=` | upload | agents et directions pour la liste nommée |
+| Méthode             | Route                                                            | Droit        | Rôle                                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/documents/spaces`                                              | read         | espaces visibles, avec `canContribute` et les niveaux proposés                                                                                                      |
+| POST, PATCH         | `/documents/spaces[/:id]`                                        | manage       | créer, renommer, ordonner, désactiver un espace                                                                                                                     |
+| GET, PUT            | `/documents/spaces/:id/contributors`                             | manage       | contributeurs désignés de l'espace commun                                                                                                                           |
+| GET                 | `/documents/spaces/:id/files`                                    | read         | dossiers et fichiers d'un dossier : `folderId`, `type`, `sort`, `order`, `page`, `pageSize` (25)                                                                    |
+| GET                 | `/documents/spaces/:id/name-check`                               | upload       | un fichier du même nom existe-t-il (avant d'envoyer)                                                                                                                |
+| POST                | `/documents/spaces/:id/files`                                    | upload       | dépôt `multipart/form-data` : `file`, `accessLevel`, `folderId`, `restrictedUsers`, `restrictedDepartments` (identifiants séparés par des virgules), `replace=true` |
+| POST                | `/documents/spaces/:id/folders`                                  | upload       | créer un dossier                                                                                                                                                    |
+| GET                 | `/documents/mine`                                                | read         | « Parcourir mes fichiers » (EF-37), avec l'état de l'analyse                                                                                                        |
+| GET                 | `/documents/files/:id`                                           | read         | fiche : versions, liste nommée (pour qui peut la changer), actions permises                                                                                         |
+| GET                 | `/documents/files/:id/download`, `/versions/:versionId/download` | read         | téléchargement, tracé au journal                                                                                                                                    |
+| PATCH               | `/documents/files/:id`                                           | read + règle | renommer (même extension), déplacer, changer le niveau d'accès                                                                                                      |
+| DELETE, POST        | `/documents/files/:id`, `/files/:id/restore`                     | read + règle | corbeille et restauration                                                                                                                                           |
+| PATCH, DELETE, POST | `/documents/folders/:id`, `/folders/:id/restore`                 | upload       | renommer, déplacer (sans cycle), corbeille avec le contenu, restauration                                                                                            |
+| GET                 | `/documents/trash`                                               | read         | corbeille des espaces où l'on contribue, et ses propres fichiers                                                                                                    |
+| GET                 | `/documents/recipients?q=`                                       | upload       | agents et directions pour la liste nommée                                                                                                                           |
 
 ## Versions (EF-36)
 

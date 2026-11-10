@@ -8,6 +8,7 @@ export const RESERVED_MODULE_IDS = [
   'core',
   'notifications',
   'home-blocks',
+  'search',
 ];
 
 const semverRe = /^\d+\.\d+\.\d+$/;
