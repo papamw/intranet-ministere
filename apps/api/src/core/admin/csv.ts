@@ -4,7 +4,7 @@ export type Delimiter = ',' | ';' | '\t';
 
 /** Le séparateur le plus fréquent de la première ligne, hors guillemets. */
 export function detectDelimiter(text: string): Delimiter {
-  const first = text.replace(/^﻿/, '').split(/\r?\n/, 1)[0] ?? '';
+  const first = text.replace(/^\uFEFF/, '').split(/\r?\n/, 1)[0] ?? '';
   let best: Delimiter = ';';
   let max = 0;
   for (const d of [';', ',', '\t'] as const) {
@@ -24,7 +24,7 @@ export function detectDelimiter(text: string): Delimiter {
 
 /** Lignes de champs. Les lignes entièrement vides sont ignorées. Un guillemet non fermé lève une erreur. */
 export function parseCsv(input: string, delimiter: Delimiter = detectDelimiter(input)): string[][] {
-  const text = input.replace(/^﻿/, '');
+  const text = input.replace(/^\uFEFF/, '');
   const rows: string[][] = [];
   let row: string[] = [];
   let field = '';
@@ -75,5 +75,5 @@ const quote = (s: string, delimiter: string) =>
 /** CSV avec BOM UTF-8 (Excel) et fins de ligne CRLF. */
 export function toCsv(rows: unknown[][], delimiter: Delimiter = ';'): string {
   const body = rows.map((r) => r.map((c) => quote(safeCell(c), delimiter)).join(delimiter));
-  return '﻿' + body.join('\r\n') + '\r\n';
+  return '\uFEFF' + body.join('\r\n') + '\r\n';
 }

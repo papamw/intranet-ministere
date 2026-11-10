@@ -60,7 +60,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
       it('fournit un modèle de fichier que l’aperçu accepte', async () => {
         const res = await admin.agent.get('/api/admin/users/import/template').expect(200);
         expect(res.headers['content-disposition']).toContain('attachment');
-        expect(res.text.startsWith('﻿')).toBe(true);
+        expect(res.text.startsWith('\uFEFF')).toBe(true);
         expect(parseCsv(res.text)[0]).toEqual([
           'matricule',
           'prenom',
@@ -157,7 +157,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
       });
 
       it('accepte le séparateur virgule, les guillemets et un BOM ; refuse un fichier trop grand ou mal formé', async () => {
-        const csv = `﻿Matricule,Prénom,Nom,Courriel\n"I-${tag}-30","Awa","DIOP, Fils","import-${tag}-30@example.test"`;
+        const csv = `\uFEFFMatricule,Prénom,Nom,Courriel\n"I-${tag}-30","Awa","DIOP, Fils","import-${tag}-30@example.test"`;
         const res = await post(admin, '/preview', { csv }).expect(200);
         expect(res.body).toMatchObject({ valid: true, count: 1 });
         expect(res.body.rows[0].lastName).toBe('DIOP, Fils');
