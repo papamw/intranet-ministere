@@ -38,7 +38,19 @@ export type Action =
   | 'correct'
   | 'delete';
 
+export interface Attachment {
+  id: string;
+  role: 'image' | 'attachment';
+  name: string;
+  extension: string;
+  size: number;
+  /** Présent seulement pour l'auteur et les éditeurs. */
+  scanStatus?: 'pending' | 'clean' | 'infected' | 'error';
+}
+
 export interface PostDetail extends PostSummary {
+  image: Attachment | null;
+  attachments: Attachment[];
   body: string;
   rejectionReason: string | null;
   supersededById: string | null;

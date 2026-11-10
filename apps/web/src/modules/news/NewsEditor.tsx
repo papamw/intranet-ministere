@@ -5,6 +5,7 @@ import { useApi } from '../../core/api/useApi';
 import { SelectField, TextField } from '../../core/ui/Form';
 import ui from '../../core/ui/ui.module.css';
 import { fr } from '../../i18n/fr';
+import { AttachmentsField } from './AttachmentsField';
 import { Head } from './Head';
 import { Loadable } from './Loadable';
 import s from './news.module.css';
@@ -110,7 +111,7 @@ function Form({ post, categories }: { post?: PostDetail; categories: Category[] 
           />
         </Suspense>
       </div>
-      <p className={ui.muted}>{t.attachments}</p>
+      <AttachmentsField postId={post?.id} initial={post} />
       <div className={ui.row}>
         <button type="submit" className={ui.btnSecondary} disabled={busy}>
           {busy ? t.saving : t.saveDraft}

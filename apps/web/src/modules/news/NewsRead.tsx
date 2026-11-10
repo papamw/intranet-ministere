@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useApi } from '../../core/api/useApi';
-import { formatDate, formatDateTime } from '../../core/format';
+import { formatDate, formatDateTime, formatSize } from '../../core/format';
 import ui from '../../core/ui/ui.module.css';
 import { fr } from '../../i18n/fr';
 import { Head } from './Head';
@@ -79,8 +79,42 @@ export function NewsRead() {
               <p className={ui.muted}>{t.pendingNote}</p>
             )}
 
+            {p.image && (
+              <img
+                className={s.postImage}
+                src={`/api/news/${p.id}/attachments/${p.image.id}`}
+                alt={t.imageAlt}
+              />
+            )}
+
             {/* Corps assaini par le serveur avant l'enregistrement et avant l'affichage (ES-04). */}
             <div className={s.prose} dangerouslySetInnerHTML={{ __html: p.body }} />
+
+            {p.attachments.length > 0 && (
+              <section aria-labelledby="news-attachments">
+                <h2 id="news-attachments" className={s.attachmentsTitle}>
+                  {t.attachmentsTitle}
+                </h2>
+                <ul className={s.attachmentList}>
+                  {p.attachments.map((a) => (
+                    <li key={a.id}>
+                      {a.scanStatus && a.scanStatus !== 'clean' ? (
+                        <span>
+                          {a.name} — {fr.news.editor.files.status[a.scanStatus]}
+                        </span>
+                      ) : (
+                        <a
+                          href={`/api/news/${p.id}/attachments/${a.id}`}
+                          aria-label={t.download(a.name, formatSize(a.size))}
+                        >
+                          {a.name} <span className={ui.muted}>({formatSize(a.size)})</span>
+                        </a>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             {p.versions.length > 1 && (
               <nav className={s.versions} aria-label={t.versions}>

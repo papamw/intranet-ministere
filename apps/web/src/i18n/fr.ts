@@ -415,6 +415,9 @@ export const fr = {
       filter: 'État',
     },
     read_: {
+      attachmentsTitle: 'Pièces jointes',
+      download: (name: string, size: string) => `Télécharger « ${name} » (${size})`,
+      imageAlt: 'Image de la publication',
       pinned: 'À la une',
       reference: 'Référence',
       rejected: 'Refusée',
@@ -487,8 +490,30 @@ export const fr = {
       saved: 'Brouillon enregistré.',
       numberedHint:
         'Cette catégorie est numérotée : le numéro de la note de service est attribué à la publication.',
-      attachments:
-        'Les pièces jointes et l’image seront disponibles avec l’espace de partage de données.',
+      files: {
+        title: 'Image et pièces jointes',
+        saveFirst:
+          'Enregistrez d’abord le brouillon pour pouvoir joindre une image ou des fichiers.',
+        image: 'Image à la une',
+        imageHint: 'PNG ou JPEG. Une nouvelle image remplace la précédente.',
+        chooseImage: 'Choisir une image',
+        attachments: 'Pièces jointes',
+        attachmentsHint:
+          'Dix fichiers au plus ; chaque fichier est analysé avant d’être proposé aux lecteurs.',
+        chooseFile: 'Ajouter une pièce jointe',
+        removeShort: 'Retirer',
+        remove: (name: string) => `Retirer « ${name} »`,
+        none: 'Aucune pièce jointe.',
+        uploading: (name: string) => `Envoi de « ${name} »…`,
+        added: (name: string) => `« ${name} » ajouté.`,
+        removed: (name: string) => `« ${name} » retiré.`,
+        status: {
+          pending: 'Analyse en cours',
+          clean: 'Analysé',
+          infected: 'Mis en quarantaine',
+          error: 'Analyse en échec',
+        },
+      },
       required: 'Champ requis',
       toolbar: {
         label: 'Mise en forme',

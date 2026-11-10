@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CategoriesController, EventsController, NewsController } from './news.controller.js';
+import { AttachmentsService } from './attachments.service.js';
 import { CategoriesService } from './categories.service.js';
 import { EventsService } from './events.service.js';
 import { NewsService } from './news.service.js';
@@ -8,7 +9,7 @@ import { NewsService } from './news.service.js';
 @Module({
   // `news/categories` et `news/events` avant `news/:id`.
   controllers: [CategoriesController, EventsController, NewsController],
-  providers: [NewsService, CategoriesService, EventsService],
+  providers: [NewsService, CategoriesService, EventsService, AttachmentsService],
   exports: [NewsService, EventsService],
 })
 export default class NewsModule {}

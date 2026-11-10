@@ -15,6 +15,8 @@ import { HomeBlockRegistry } from '../../core/home/home-block.registry.js';
 import { JobRunner } from '../../core/jobs/job-runner.service.js';
 import { NotificationService } from '../../core/notifications/notification.service.js';
 import type { NewsPost } from '../../generated/prisma/client.js';
+import type { Request, Response } from 'express';
+import { AttachmentsService, type AttachmentRole } from './attachments.service.js';
 import { CategoriesService } from './categories.service.js';
 import { EventsService } from './events.service.js';
 import { excerptOf, sanitizeBody, toPlainText } from './sanitize.js';
@@ -96,6 +98,7 @@ export class NewsService implements OnModuleInit {
     @Inject(CategoriesService) private readonly categories: CategoriesService,
     @Inject(HomeBlockRegistry) private readonly home: HomeBlockRegistry,
     @Inject(EventsService) private readonly events: EventsService,
+    @Inject(AttachmentsService) private readonly attachments: AttachmentsService,
   ) {}
 
   onModuleInit() {
@@ -186,6 +189,7 @@ export class NewsService implements OnModuleInit {
       rejectionReason: p.rejectionReason,
       supersededById: p.supersededById,
       supersedesId: p.supersedesId,
+      ...(await this.attachments.forPost(p.id, p.authorId === actor.id || this.isEditor(actor))),
       locked: isLockedNote({ post: p, category }),
       versions,
       abilities: abilities({
@@ -612,8 +616,43 @@ export class NewsService implements OnModuleInit {
   async remove(id: string, actor: Actor, meta: Meta) {
     const { ctx } = await this.load(id, actor);
     this.enforce('delete', ctx);
+    await this.attachments.removeAllOf(id);
     await this.prisma.newsPost.delete({ where: { id } });
     await this.record('deleted', actor, meta, id);
+  }
+
+  // ------------------------------------------------------------------ image et pièces jointes
+
+  /** Dépose l'image ou une pièce jointe : même droit que la modification du texte (EF-21, EF-22). */
+  async addAttachment(id: string, role: AttachmentRole, req: Request, actor: Actor, meta: Meta) {
+    const { ctx } = await this.load(id, actor);
+    this.enforce('edit', ctx);
+    const added = await this.attachments.add(id, role, req, actor.id);
+    await this.record('attachment_added', actor, meta, id, { name: added.name, role });
+    return added;
+  }
+
+  async removeAttachment(id: string, attachmentId: string, actor: Actor, meta: Meta) {
+    const { ctx } = await this.load(id, actor);
+    this.enforce('edit', ctx);
+    const removed = await this.attachments.remove(id, attachmentId);
+    await this.record('attachment_removed', actor, meta, id, { name: removed.name });
+  }
+
+  /** Téléchargement : visible = publication lisible par l'appelant (404 sinon) et fichier analysé sain. */
+  async downloadAttachment(
+    id: string,
+    attachmentId: string,
+    res: Response,
+    actor: Actor,
+    meta: Meta,
+  ) {
+    await this.get(id, actor);
+    const sent = await this.attachments.send(id, attachmentId, res);
+    // Lecture libre (AD-11) : seul un agent connecté laisse une trace nominative.
+    if (sent.role === 'attachment' && actor.id) {
+      await this.record('attachment_downloaded', actor, meta, id, { name: sent.name });
+    }
   }
 
   // ------------------------------------------------------------------ tâches de fond

@@ -57,6 +57,8 @@ export const detail = (
   supersedesId: null,
   locked: false,
   versions: [],
+  image: null,
+  attachments: [],
   abilities: { ...NO, ...can },
   ...extra,
 });

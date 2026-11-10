@@ -174,12 +174,55 @@ describe('Actualités — rédaction (EF-22)', () => {
     });
   });
 
-  it('rappelle que les pièces jointes viendront avec l’espace de partage de données', async () => {
+  it('à la création, demande d’enregistrer le brouillon avant de joindre des fichiers', async () => {
     mockApi(base());
     renderApp('/actualites/nouvelle');
-    expect(
-      await screen.findByText(/pièces jointes et l’image seront disponibles/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(/Enregistrez d’abord le brouillon/)).toBeInTheDocument();
+  });
+
+  it('affiche l’image et les pièces jointes d’une publication, avec leur état d’analyse, et permet de les retirer', async () => {
+    const calls = mockApi({
+      ...base(),
+      'GET /news/p1': ok(
+        detail(
+          'p1',
+          {
+            status: 'draft',
+            image: {
+              id: 'i1',
+              role: 'image',
+              name: 'une.png',
+              extension: 'png',
+              size: 2048,
+              scanStatus: 'clean',
+            },
+            attachments: [
+              {
+                id: 'a1',
+                role: 'attachment',
+                name: 'budget.pdf',
+                extension: 'pdf',
+                size: 1_500_000,
+                scanStatus: 'pending',
+              },
+            ],
+          },
+          { edit: true },
+        ),
+      ),
+      'DELETE /news/p1/attachments/a1': () => ({ status: 204 }),
+    });
+    const user = userEvent.setup();
+    renderApp('/actualites/p1/modifier');
+    expect(await screen.findByText('budget.pdf')).toBeInTheDocument();
+    expect(screen.getByText('Analyse en cours')).toBeInTheDocument();
+    expect(screen.getByText('une.png')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Retirer « budget.pdf »' }));
+    expect(await screen.findByText('« budget.pdf » retiré.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === '/news/p1/attachments/a1')).toBe(
+      true,
+    );
+    expect(screen.queryByText('Analyse en cours')).not.toBeInTheDocument();
   });
 });
 

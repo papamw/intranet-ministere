@@ -26,3 +26,16 @@ export const dayParts = (isoDay: string) => {
   const d = new Date(`${isoDay}T12:00:00Z`);
   return { day: dayOnly.format(d), month: monthShort.format(d).replace('.', '').toUpperCase() };
 };
+
+const UNITS = ['o', 'Ko', 'Mo', 'Go'];
+/** « 1,2 Mo » */
+export function formatSize(bytes: number): string {
+  let n = bytes;
+  let u = 0;
+  while (n >= 1024 && u < UNITS.length - 1) {
+    n /= 1024;
+    u++;
+  }
+  const digits = u === 0 || n >= 10 ? 0 : 1;
+  return `${n.toLocaleString('fr-FR', { maximumFractionDigits: digits })} ${UNITS[u]}`;
+}

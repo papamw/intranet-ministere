@@ -88,6 +88,8 @@ describe('cloche de notifications (EF-05)', () => {
         locked: false,
         versions: [],
         abilities: {},
+        image: null,
+        attachments: [],
       }),
       'GET /news/categories': ok({ items: [] }),
     });

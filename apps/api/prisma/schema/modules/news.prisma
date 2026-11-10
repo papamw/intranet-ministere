@@ -44,6 +44,8 @@ model NewsPost {
   createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  attachments NewsAttachment[]
+
   @@unique([numberYear, number, version])
   @@index([status, publishAt(sort: Desc)])
   @@index([authorId, status])
@@ -73,4 +75,26 @@ model NewsEvent {
 
   @@index([eventDate])
   @@map("news_events")
+}
+
+/// Image à la une et pièces jointes d'une publication (EF-21, EF-22). Le fichier lui-même est dans le noyau
+/// (`stored_files`) ; l'accès suit celui de la publication, et un fichier n'est servi qu'une fois analysé (EF-34).
+model NewsAttachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  postId       String   @map("post_id") @db.Uuid
+  /// Fichier stocké du noyau (identifiant simple, sans relation : AD-03).
+  storedFileId String   @unique @map("stored_file_id") @db.Uuid
+  /// `image` (une seule par publication) ou `attachment`.
+  role         String
+  name         String
+  extension    String
+  sizeBytes    BigInt   @map("size_bytes")
+  scanStatus   String   @default("pending") @map("scan_status")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post NewsPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, role, sortOrder])
+  @@map("news_attachments")
 }

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -11,7 +12,9 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { permissionsOf, type AuthedRequest } from '../../core/auth/auth.types.js';
 import { OpenRead, RequirePermission } from '../../core/auth/decorators.js';
 import { parseBody } from '../../core/auth/schemas.js';
@@ -157,6 +160,47 @@ export class NewsController {
   @RequirePermission('news.read')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() body: unknown, @Req() req: AuthedRequest) {
     return this.news.update(id, parseBody(updatePostSchema, body), actorOf(req), metaOf(req));
+  }
+
+  /** Image (`?role=image`) ou pièce jointe (`?role=attachment`, par défaut), en `multipart/form-data`. */
+  @Post(':id/attachments')
+  @RequirePermission('news.submit')
+  addAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('role') role: unknown,
+    @Req() req: AuthedRequest,
+  ) {
+    const r =
+      role === 'image'
+        ? 'image'
+        : role === undefined || role === 'attachment'
+          ? 'attachment'
+          : null;
+    if (!r) throw new BadRequestException('Rôle du fichier invalide.');
+    return this.news.addAttachment(id, r, req, actorOf(req), metaOf(req));
+  }
+
+  @Delete(':id/attachments/:attachmentId')
+  @HttpCode(204)
+  @RequirePermission('news.submit')
+  async removeAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Req() req: AuthedRequest,
+  ) {
+    await this.news.removeAttachment(id, attachmentId, actorOf(req), metaOf(req));
+  }
+
+  @Get(':id/attachments/:attachmentId')
+  @OpenRead()
+  @RequirePermission('news.read')
+  async downloadAttachment(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('attachmentId', ParseUUIDPipe) attachmentId: string,
+    @Req() req: AuthedRequest,
+    @Res() res: Response,
+  ) {
+    await this.news.downloadAttachment(id, attachmentId, res, actorOf(req), metaOf(req));
   }
 
   @Post(':id/submit')

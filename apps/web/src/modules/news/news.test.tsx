@@ -449,3 +449,27 @@ describe('Actualités — lecture et circuit de validation (EF-21, EF-23)', () =
     expect(calls.filter((c) => c.path === '/news/a/restore')).toHaveLength(2);
   });
 });
+
+describe('Actualités — lecture : image et pièces jointes (EF-21, EF-22)', () => {
+  it('montre l’image et les liens de téléchargement des fichiers sains', async () => {
+    mockApi({
+      ...signedIn(READER),
+      'GET /news/p1': ok(
+        detail('p1', {
+          status: 'published',
+          image: { id: 'i1', role: 'image', name: 'une.png', extension: 'png', size: 10 },
+          attachments: [
+            { id: 'a1', role: 'attachment', name: 'note.pdf', extension: 'pdf', size: 1_500_000 },
+          ],
+        }),
+      ),
+    });
+    renderApp('/actualites/p1');
+    const link = await screen.findByRole('link', { name: /Télécharger « note.pdf »/ });
+    expect(link).toHaveAttribute('href', '/api/news/p1/attachments/a1');
+    expect(screen.getByRole('img', { name: 'Image de la publication' })).toHaveAttribute(
+      'src',
+      '/api/news/p1/attachments/i1',
+    );
+  });
+});

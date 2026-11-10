@@ -59,18 +59,7 @@ export function Loadable<T>({
   return <>{children(state.data)}</>;
 }
 
-const UNITS = ['o', 'Ko', 'Mo', 'Go'];
-/** « 1,2 Mo » */
-export function formatSize(bytes: number): string {
-  let n = bytes;
-  let u = 0;
-  while (n >= 1024 && u < UNITS.length - 1) {
-    n /= 1024;
-    u++;
-  }
-  const digits = u === 0 || n >= 10 ? 0 : 1;
-  return `${n.toLocaleString('fr-FR', { maximumFractionDigits: digits })} ${UNITS[u]}`;
-}
+export { formatSize } from '../../core/format';
 
 export const AccessPill = ({ level }: { level: AccessLevel }) => (
   <span className={ui.pill}>{t.access[level]}</span>
