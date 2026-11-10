@@ -5,7 +5,7 @@ Exigences visées (section 10) : EF-04 (recherche globale), EF-62 (import CSV), 
 
 Critère d'acceptation : _la recherche ne renvoie jamais un contenu interdit à l'utilisateur._
 
-**Statut : plan à valider.** Branche `phase-5-recherche-administration`, issue de `phase-4-outils-applications`.
+**Statut : réalisée, acceptation vérifiée** — bilan dans `docs/phase-5.md` (écarts par rapport à ce plan inclus). Branche `phase-5-recherche-administration`, issue de `phase-4-outils-applications`.
 
 ## Recherche globale (EF-04)
 

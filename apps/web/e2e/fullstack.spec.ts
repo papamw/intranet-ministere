@@ -689,6 +689,193 @@ test('phase 4 — un outil est ajouté, téléchargé et son empreinte vérifié
   await agent.context.close();
 });
 
+const PNG_1X1 = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+test('phase 5 — la recherche ne renvoie jamais un contenu interdit ; import CSV, export du journal et paramètres', async ({
+  page,
+  browser,
+  playwright,
+}) => {
+  test.setTimeout(300_000);
+  const base = process.env.FULLSTACK_URL ?? 'http://localhost:8080';
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const adminCsrf = (await (await page.request.get('/api/auth/me')).json()).csrfToken as string;
+  const headers = { 'X-CSRF-Token': adminCsrf };
+  const { items: departments } = await (await page.request.get('/api/admin/departments')).json();
+  const [deptA, deptB] = departments as { id: string; code: string }[];
+  const tag = 'zebulon' + Date.now().toString(36);
+
+  // 1. Trois fichiers de niveaux d'accès différents, déposés dans l'espace d'une direction et analysés par ClamAV.
+  const depositor = await openSession(page, browser, {
+    roles: ['agent', 'contributor'],
+    first: 'Deposant',
+    departmentId: deptA!.id,
+  });
+  const colleague = await openSession(page, browser, {
+    roles: ['agent'],
+    first: 'Collegue',
+    departmentId: deptA!.id,
+  });
+  const outsider = await openSession(page, browser, {
+    roles: ['agent'],
+    first: 'Externe',
+    departmentId: deptB!.id,
+  });
+  const csrf = async (p: Page) => (await (await p.request.get('/api/auth/me')).json()).csrfToken;
+  const dCsrf = await csrf(depositor.page);
+  const spaces = (await (await depositor.page.request.get('/api/documents/spaces')).json())
+    .items as { id: string; mine: boolean }[];
+  const space = spaces.find((x) => x.mine)!;
+  const levels = { ministere: 'ministry', direction: 'department', restreint: 'restricted' };
+  for (const [suffix, accessLevel] of Object.entries(levels)) {
+    const res = await depositor.page.request.post(`/api/documents/spaces/${space.id}/files`, {
+      headers: { 'X-CSRF-Token': dCsrf },
+      multipart: {
+        file: { name: `${tag}-${suffix}.pdf`, mimeType: 'application/octet-stream', buffer: PDF },
+        accessLevel,
+      },
+    });
+    expect(res.status()).toBe(201);
+  }
+  await expect
+    .poll(
+      async () => {
+        const list = await (
+          await depositor.page.request.get('/api/documents/mine?pageSize=50')
+        ).json();
+        return list.items.filter(
+          (f: { name: string; status?: string }) => f.name.startsWith(tag) && f.status === 'clean',
+        ).length;
+      },
+      { timeout: 150_000, intervals: [2_000] },
+    )
+    .toBe(3);
+
+  // 2. Chaque profil ne trouve que ce qu'il a le droit de voir (le texte cherché est identique pour tous).
+  const documentsFor = async (request: Page['request']) => {
+    const body = await (await request.get(`/api/search?q=${tag}`)).json();
+    const group = body.groups.find((g: { type: string }) => g.type === 'documents');
+    return ((group?.hits ?? []) as { title: string }[]).map((h) => h.title).sort();
+  };
+  const all = [`${tag}-direction.pdf`, `${tag}-ministere.pdf`, `${tag}-restreint.pdf`];
+  expect(await documentsFor(depositor.page.request)).toEqual(all);
+  expect(await documentsFor(colleague.page.request)).toEqual([
+    `${tag}-direction.pdf`,
+    `${tag}-ministere.pdf`,
+  ]);
+  expect(await documentsFor(outsider.page.request)).toEqual([`${tag}-ministere.pdf`]);
+  const visitor = await playwright.request.newContext({ baseURL: base });
+  expect(await documentsFor(visitor)).toEqual([`${tag}-ministere.pdf`]);
+  expect((await visitor.get('/api/search?q=a')).status()).toBe(400);
+
+  // 3. Dans l'interface, la barre du haut mène aux mêmes résultats, et rien d'interdit n'y apparaît.
+  await outsider.page.goto('/');
+  await outsider.page.getByRole('searchbox', { name: 'Recherche' }).fill(tag);
+  await outsider.page.keyboard.press('Enter');
+  await expect(outsider.page.getByRole('heading', { level: 1 })).toHaveText(
+    `Résultats pour « ${tag} »`,
+  );
+  await expect(outsider.page.getByRole('link', { name: `${tag}-ministere.pdf` })).toBeVisible();
+  await expect(outsider.page.getByText(`${tag}-direction.pdf`)).toHaveCount(0);
+  await expect(outsider.page.getByText(`${tag}-restreint.pdf`)).toHaveCount(0);
+
+  // 4. Import CSV : un fichier invalide ne crée rien ; un fichier valide crée les comptes, à mot de passe provisoire.
+  const header = 'matricule;prenom;nom;courriel;direction;roles';
+  const rowA = `${tag}-a;Awa;IMPORT;${tag}-a@example.test;${deptA!.code};agent`;
+  const rowB = `${tag}-b;Bara;IMPORT;${tag}-b@example.test;;agent|contributor`;
+  const rowBad = `${tag}-c;Bad;IMPORT;pas-un-courriel;INCONNUE;agent`;
+  const bad = await page.request.post('/api/admin/users/import', {
+    headers,
+    data: { csv: [header, rowA, rowBad].join('\n') },
+  });
+  expect(bad.status()).toBe(400);
+  const good = await page.request.post('/api/admin/users/import', {
+    headers,
+    data: { csv: [header, rowA, rowB].join('\n') },
+  });
+  expect(good.status()).toBe(201);
+  const accounts = (await good.json()).accounts as {
+    employeeNumber: string;
+    provisionalPassword: string;
+  }[];
+  expect(accounts).toHaveLength(2);
+  const imported = await playwright.request.newContext({ baseURL: base });
+  const login = await imported.post('/api/auth/login', {
+    data: { identifier: accounts[0]!.employeeNumber, password: accounts[0]!.provisionalPassword },
+  });
+  expect(login.status()).toBe(200);
+  expect((await login.json()).mustChangePassword).toBe(true);
+  await imported.dispose();
+
+  // 5. Export du journal : filtré, en CSV, sans mot de passe, et lui-même tracé.
+  const exported = await page.request.get('/api/admin/audit/export?action=user.imported');
+  expect(exported.status()).toBe(200);
+  expect(exported.headers()['content-disposition']).toContain('attachment');
+  const csv = await exported.text();
+  expect(csv.startsWith('﻿')).toBe(true);
+  expect(csv).toContain('user.imported');
+  for (const a of accounts) expect(csv).not.toContain(a.provisionalPassword);
+  const traced = await (await page.request.get('/api/admin/audit?action=audit.exported')).json();
+  expect(traced.total).toBeGreaterThan(0);
+
+  // 6. Paramètres : le nom change tout de suite pour tous, le logo n'est servi qu'une fois analysé.
+  const before = await (await page.request.get('/api/admin/settings')).json();
+  const newName = `Ministère d’essai ${tag}`;
+  try {
+    const renamed = await page.request.patch('/api/admin/settings', {
+      headers,
+      data: { ministryName: newName },
+    });
+    expect(renamed.status()).toBe(200);
+    expect((await (await visitor.get('/api/branding')).json()).name).toBe(newName);
+    const tooBig = await page.request.patch('/api/admin/settings', {
+      headers,
+      data: { maxFileSizeMb: 5000 },
+    });
+    expect(tooBig.status()).toBe(400);
+    const logo = await page.request.post('/api/admin/settings/logo', {
+      headers,
+      multipart: { file: { name: 'logo.png', mimeType: 'image/png', buffer: PNG_1X1 } },
+    });
+    expect(logo.status()).toBe(201);
+    await expect
+      .poll(async () => (await (await visitor.get('/api/branding')).json()).logoUrl, {
+        timeout: 150_000,
+        intervals: [2_000],
+      })
+      .toMatch(/^\/api\/branding\/logo\?v=/);
+    const served = await visitor.get('/api/branding/logo');
+    expect(served.status()).toBe(200);
+    expect(served.headers()['content-type']).toContain('image/png');
+    // L'interface affiche le nom et le logo choisis, y compris pour un visiteur.
+    const anonymous = await browser.newContext({ baseURL: base });
+    const view = await anonymous.newPage();
+    await view.goto('/');
+    await expect(view.getByText(newName)).toBeVisible();
+    await expect(view.locator('header img[src^="/api/branding/logo"]')).toHaveCount(1);
+    await anonymous.close();
+  } finally {
+    await page.request.delete('/api/admin/settings/logo', { headers });
+    await page.request.patch('/api/admin/settings', {
+      headers,
+      data: { ministryName: before.ministryName },
+    });
+  }
+
+  expect([...depositor.csp, ...colleague.csp, ...outsider.csp]).toEqual([]);
+  await visitor.dispose();
+  await Promise.all([
+    depositor.context.close(),
+    colleague.context.close(),
+    outsider.context.close(),
+  ]);
+});
+
 test('la déconnexion ferme la session côté serveur', async ({ page }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);
