@@ -84,7 +84,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Actualités : image et pièces jointes (EF-
       session(['agent', 'editor']),
       session(['agent']),
     ]);
-    categoryId = (await prisma.category.findFirstOrThrow()).id;
+    categoryId = (await prisma.category.findFirstOrThrow({ where: { kind: 'news' } })).id;
   });
   afterAll(async () => {
     // Les analyses en attente pointent vers un dossier temporaire supprimé à la fermeture : on les retire, pour
