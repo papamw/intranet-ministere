@@ -214,6 +214,25 @@ export async function mockApi(
             pageSize: 25,
           }),
         );
+      case 'GET /admin/files':
+        return route.fulfill(
+          json(200, {
+            items: [
+              {
+                id: 'f-1',
+                name: 'virus.txt',
+                size: 68,
+                scanStatus: 'infected',
+                scanResult: 'Eicar-Test-Signature',
+                ownerModule: 'documents',
+                createdAt: '2026-11-05T09:30:15.000Z',
+              },
+            ],
+            total: 1,
+            page: 1,
+            pageSize: 25,
+          }),
+        );
       case 'GET /admin/audit/actions':
         return route.fulfill(json(200, { items: ['auth.login', 'user.created'] }));
       default:

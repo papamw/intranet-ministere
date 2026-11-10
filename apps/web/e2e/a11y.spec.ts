@@ -88,6 +88,7 @@ for (const [name, path] of [
   ['utilisateurs', '/admin/utilisateurs'],
   ['rôles', '/admin/roles'],
   ['journal', '/admin/journal'],
+  ['fichiers', '/admin/fichiers'],
 ] as const) {
   test(`@a11y axe-core sans erreur : administration, ${name}`, async ({ page }) => {
     await mockApi(page);

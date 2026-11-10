@@ -624,7 +624,7 @@ describe('Administration — journal d’audit (EF-06)', () => {
 });
 
 describe('Administration — navigation', () => {
-  it('relie les quatre sections et marque la section courante', async () => {
+  it('relie les cinq sections et marque la section courante', async () => {
     mockApi({ 'GET /admin/modules': ok(MODULES), 'GET /admin/roles': ok(ROLES) });
     renderAdmin();
     const nav = screen.getByRole('navigation', { name: 'Administration' });
@@ -632,11 +632,49 @@ describe('Administration — navigation', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Modules', 'Utilisateurs', 'Rôles et accès', 'Journal d’audit']);
+    ).toEqual(['Modules', 'Utilisateurs', 'Rôles et accès', 'Journal d’audit', 'Fichiers']);
     expect(within(nav).getByRole('link', { name: 'Modules' })).toHaveAttribute(
       'aria-current',
       'page',
     );
     await screen.findByRole('heading', { level: 1 });
+  });
+});
+
+describe('Administration — fichiers en quarantaine (EF-34)', () => {
+  const infected = {
+    id: 'f-1',
+    name: 'virus.txt',
+    size: 68,
+    scanStatus: 'infected',
+    scanResult: 'Eicar-Test-Signature',
+    ownerModule: 'documents',
+    createdAt: '2026-11-05T09:30:15.000Z',
+  };
+  const list = { items: [infected], total: 1, page: 1, pageSize: 25 };
+
+  it('liste les fichiers en quarantaine avec la signature détectée', async () => {
+    mockApi({ 'GET /admin/files': ok(list) });
+    renderAdmin('/admin/fichiers');
+    const table = await screen.findByRole('table', { name: 'Fichiers déposés' });
+    expect(within(table).getByText('virus.txt')).toBeInTheDocument();
+    expect(within(table).getByText('Eicar-Test-Signature')).toBeInTheDocument();
+  });
+
+  it('ne supprime qu’après confirmation', async () => {
+    const calls = mockApi({
+      'GET /admin/files': ok(list),
+      'DELETE /admin/files/f-1': () => ({ status: 204 }),
+    });
+    const user = userEvent.setup();
+    renderAdmin('/admin/fichiers');
+    await user.click(
+      await screen.findByRole('button', { name: 'Supprimer définitivement « virus.txt »' }),
+    );
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+    expect(screen.getByText(/Cette action est irréversible/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Oui, supprimer' }));
+    expect(await screen.findByText('« virus.txt » supprimé.')).toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'DELETE' && c.path === '/admin/files/f-1')).toBe(true);
   });
 });
