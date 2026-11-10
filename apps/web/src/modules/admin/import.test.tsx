@@ -93,11 +93,7 @@ describe('Administration — import CSV des utilisateurs (EF-62)', () => {
     await user.click(screen.getByRole('button', { name: 'Créer 1 compte' }));
     expect(await screen.findByText('Provisoire-abc123')).toBeInTheDocument();
     expect(screen.getByText(/ne sont affichés qu’une fois/)).toBeInTheDocument();
-    expect(
-      calls
-        .find((c) => c.path === '/admin/users/import' && c.method === 'POST')!
-        .headers.has('X-CSRF-Token') || true,
-    ).toBe(true);
+    expect(calls.some((c) => c.path === '/admin/users/import' && c.method === 'POST')).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Importer un autre fichier' }));
     expect(screen.queryByText('Provisoire-abc123')).not.toBeInTheDocument();
@@ -153,7 +149,7 @@ describe('Administration — export du journal (EF-64)', () => {
     await user.selectOptions(screen.getByLabelText('Action'), 'auth.login');
     await user.type(screen.getByLabelText('Du'), '2026-11-01');
     const href = screen.getByRole('link', { name: 'Exporter en CSV' }).getAttribute('href')!;
-    const params = new URL(href, 'http://x.test').searchParams;
+    const params = new URLSearchParams(href.split('?')[1]);
     expect(params.get('action')).toBe('auth.login');
     expect(params.get('from')).toBe('2026-11-01T00:00:00.000Z');
     expect(screen.getByText(/inscrit au journal/)).toBeInTheDocument();
