@@ -48,8 +48,27 @@ brouillon ──soumettre──▶ soumise ──publier──▶ publiée ─�
 - **Notifications** (EF-05) : `news.submitted` aux éditeurs (sauf l'auteur) ; `news.published` à tous les comptes actifs sauf l'éditeur qui publie, une seule fois, par la file de tâches ; `news.rejected` à l'auteur avec le motif.
 - **Audit** (EF-06) : `news.created`, `updated`, `submitted`, `withdrawn`, `published`, `rejected`, `archived`, `restored`, `pinned`, `unpinned`, `corrected`, `deleted`, et les actions de catégories et d'agenda.
 
-## Reste à faire (phase 2)
+## Image et pièces jointes (EF-21, EF-22 ; phase 3)
 
-- Page d'accueil (`GET /api/home`) qui assemble les blocs `pinned`, `recent-news`, `agenda`.
-- Pages de l'interface : liste, lecture, éditeur de texte riche, file de validation, agenda ; cloche de notifications.
-- Pièces jointes et image : phase 3 (fichiers et antivirus).
+Les fichiers sont reçus, analysés et servis par le noyau (`docs/files.md`) ; le module ne garde que la table
+`news_attachments` (publication, fichier stocké, rôle, nom, taille, état d'analyse). L'accès suit celui de la publication.
+
+| Méthode | Route | Droit | Rôle |
+| ------- | ----- | ----- | ---- |
+| POST | `/news/:id/attachments?role=image\|attachment` | `news.submit` + droit de modifier la publication | dépôt `multipart/form-data` (champ `file`) |
+| DELETE | `/news/:id/attachments/:attachmentId` | idem | retrait ; le fichier stocké est supprimé |
+| GET | `/news/:id/attachments/:attachmentId` | lecture de la publication (visiteur compris, AD-11) | téléchargement d'un fichier sain |
+
+- **Image** : une seule par publication, PNG ou JPEG ; une nouvelle image remplace la précédente.
+- **Pièces jointes** : dix au plus, extensions de la liste blanche du noyau.
+- **Visibilité** : `GET /news/:id` renvoie `image` et `attachments`. Les lecteurs ne reçoivent que les fichiers sains ;
+  l'auteur et les éditeurs reçoivent tous les fichiers avec `scanStatus` (`pending`, `clean`, `infected`, `error`).
+  Un fichier non sain n'est jamais servi (404).
+- **Quarantaine** : le déposant reçoit la notification `news.quarantined` ; le fichier apparaît dans
+  Administration > Fichiers.
+- **Journal d'audit** : `news.attachment_added`, `news.attachment_removed`, `news.attachment_downloaded` (agents connectés).
+- Supprimer un brouillon supprime aussi ses fichiers.
+
+## Reste à faire
+
+- Voir `docs/phase-3.md`.
