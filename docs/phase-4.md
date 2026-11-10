@@ -6,6 +6,9 @@ Exigences réalisées : EF-40 à EF-45 (outils), EF-50 à EF-55 (applications), 
 **Statut : réalisée, critère d'acceptation vérifié le 10/11/2026** sur la pile réelle. En attente de votre validation
 avant la phase 5.
 
+> **Mise à jour du 10/11/2026** : le téléchargement des outils est ouvert à tous, sans connexion (le plan prévoyait les
+> agents connectés). Les passages ci-dessous qui disent le contraire sont remplacés par cette règle.
+
 ## Critère d'acceptation
 
 > Un outil est ajouté, téléchargé et son empreinte vérifiée avec `certutil` ; une application est créée et son lien
@@ -14,7 +17,7 @@ avant la phase 5.
 Joué avec la pile réelle (`npm run test:fullstack`, test « phase 4 ») : l'administrateur ajoute un outil et dépose un
 exécutable ; le vrai ClamAV l'analyse ; un agent voit la carte, affiche l'empreinte SHA-256 avec les commandes
 `certutil` et `sha256sum`, télécharge le fichier — **le SHA-256 du fichier téléchargé est égal à l'empreinte affichée**,
-ce que `certutil -hashfile` calculerait. Un visiteur lit le catalogue mais ne télécharge pas (401) ; un agent ne peut
+ce que `certutil -hashfile` calculerait. Un visiteur non connecté télécharge le même fichier (200) ; un agent ne peut
 ni ajouter un outil ni déposer un binaire (403). L'administrateur crée une application ; le clic d'un agent est compté
 puis redirigé (nouvel onglet), l'application en maintenance est désactivée dans l'interface et refusée par le serveur.
 

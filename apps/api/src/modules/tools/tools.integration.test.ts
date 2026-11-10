@@ -185,23 +185,28 @@ describe.skipIf(!TEST_DATABASE_URL)('Outils informatiques (EF-40 à EF-45, ES-06
     const res = await agent.agent.get(`/api/tools/${tool.id}/download`).expect(200);
     expect(res.headers['content-disposition']).toContain('attachment');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
-    // Un visiteur lit le catalogue mais ne télécharge pas.
+    // Les outils sont à la portée de tout le monde : un visiteur non connecté télécharge aussi, mêmes en-têtes.
     await request(app.getHttpServer()).get(`/api/tools/${tool.id}`).expect(200);
-    await request(app.getHttpServer()).get(`/api/tools/${tool.id}/download`).expect(401);
+    const anonymous = await request(app.getHttpServer())
+      .get(`/api/tools/${tool.id}/download`)
+      .expect(200);
+    expect(anonymous.headers['content-disposition']).toContain('attachment');
+    expect(anonymous.headers['x-content-type-options']).toBe('nosniff');
 
     const counted = await prisma.toolsUsage.aggregate({
       where: { toolId: tool.id },
       _sum: { count: true },
     });
-    expect(counted._sum.count).toBe(1);
+    expect(counted._sum.count).toBe(2);
+    // Les deux téléchargements sont tracés ; celui du visiteur n'a pas de nom, seulement l'adresse IP.
     const audit = await prisma.auditLog.findMany({
       where: { action: 'tools.downloaded', objectId: tool.id },
     });
-    expect(audit).toHaveLength(1);
-    expect(audit[0]!.userId).toBe(agent.id);
+    expect(audit).toHaveLength(2);
+    expect(audit.map((a) => a.userId).sort()).toEqual([agent.id, null].sort());
     expect(JSON.stringify(audit[0]!.details)).toContain(v.sha256);
     // L'administrateur voit le total.
-    expect((await admin.agent.get(`/api/tools/${tool.id}`).expect(200)).body.downloads).toBe(1);
+    expect((await admin.agent.get(`/api/tools/${tool.id}`).expect(200)).body.downloads).toBe(2);
   });
 
   it('un binaire infecté est mis en quarantaine : jamais servi, l’administrateur est notifié', async () => {

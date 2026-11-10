@@ -374,7 +374,6 @@ export const fr = {
     noVersion: 'Aucune version disponible pour le moment.',
     download: 'Télécharger',
     downloadTool: (name: string) => `Télécharger ${name}`,
-    loginToDownload: 'Se connecter pour télécharger',
     meta: (platforms: string, version: string, size: string) =>
       `${platforms} · version ${version} · ${size}`,
     fingerprint: {

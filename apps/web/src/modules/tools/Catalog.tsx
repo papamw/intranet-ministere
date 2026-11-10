@@ -1,8 +1,6 @@
 import { useId, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useApi } from '../../core/api/useApi';
-import { useOptionalProfile } from '../../core/auth/AuthContext';
-import { LOGIN_PATH } from '../../core/auth/RequireAuth';
 import { formatSize } from '../../core/format';
 import ui from '../../core/ui/ui.module.css';
 import { fr } from '../../i18n/fr';
@@ -14,7 +12,6 @@ const t = fr.tools;
 
 /** Catalogue d'outils en cartes (EF-40), pack recommandé (EF-43), téléchargement (EF-41), empreinte (EF-42). */
 export function Catalog() {
-  const profile = useOptionalProfile();
   const [category, setCategory] = useState<string>('all');
   const categories = useApi<{ items: Category[] }>('/tools/categories');
   const tools = useApi<{ items: Tool[] }>(
@@ -30,7 +27,7 @@ export function Catalog() {
           const list = items.filter((x) => x.id !== pack?.id || category !== 'all');
           return (
             <>
-              {pack && category === 'all' && <Pack tool={pack} signedIn={!!profile} />}
+              {pack && category === 'all' && <Pack tool={pack} />}
               <div className={s.chips} role="group" aria-label={t.filterLabel}>
                 <button
                   type="button"
@@ -67,7 +64,6 @@ export function Catalog() {
                                 ?.name
                             : undefined
                         }
-                        signedIn={!!profile}
                       />
                     </li>
                   ))}
@@ -92,16 +88,7 @@ export function Catalog() {
   );
 }
 
-function SignInLink({ label }: { label: string }) {
-  const location = useLocation();
-  return (
-    <Link className={ui.btnSecondary} to={LOGIN_PATH} state={{ from: location.pathname }}>
-      {label}
-    </Link>
-  );
-}
-
-function Pack({ tool, signedIn }: { tool: Tool; signedIn: boolean }) {
+function Pack({ tool }: { tool: Tool }) {
   return (
     <section className={s.pack} aria-labelledby="tools-pack-title">
       <div className={s.packText}>
@@ -111,26 +98,14 @@ function Pack({ tool, signedIn }: { tool: Tool; signedIn: boolean }) {
         </h2>
         <p className={s.packDesc}>{tool.description}</p>
       </div>
-      {signedIn ? (
-        <a className={`${ui.btnSecondary} ${s.packButton}`} href={downloadUrl(tool.id)}>
-          {t.packDownload}
-        </a>
-      ) : (
-        <SignInLink label={t.loginToDownload} />
-      )}
+      <a className={`${ui.btnSecondary} ${s.packButton}`} href={downloadUrl(tool.id)}>
+        {t.packDownload}
+      </a>
     </section>
   );
 }
 
-function ToolCard({
-  tool,
-  categoryName,
-  signedIn,
-}: {
-  tool: Tool;
-  categoryName?: string;
-  signedIn: boolean;
-}) {
+function ToolCard({ tool, categoryName }: { tool: Tool; categoryName?: string }) {
   const [open, setOpen] = useState(false);
   const panel = useId();
   const v = tool.latest;
@@ -152,19 +127,12 @@ function ToolCard({
           : `${tool.platforms.join(', ')} · ${t.noVersion}`}
       </span>
       <div className={s.toolActions}>
-        {v &&
-          (signedIn ? (
-            <a
-              className={ui.btn}
-              href={downloadUrl(tool.id)}
-              aria-label={t.downloadTool(tool.name)}
-            >
-              <DownloadIcon />
-              {t.download}
-            </a>
-          ) : (
-            <SignInLink label={t.loginToDownload} />
-          ))}
+        {v && (
+          <a className={ui.btn} href={downloadUrl(tool.id)} aria-label={t.downloadTool(tool.name)}>
+            <DownloadIcon />
+            {t.download}
+          </a>
+        )}
         {v && (
           <button
             type="button"

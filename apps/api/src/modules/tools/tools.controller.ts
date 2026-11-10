@@ -31,7 +31,7 @@ import {
 } from './schemas.js';
 import { ToolsService, type Actor, type Meta } from './tools.service.js';
 
-/** Un visiteur (AD-11) n'a pas d'identifiant : il lit le catalogue, rien d'autre. */
+/** Un visiteur (AD-11) n'a pas d'identifiant : il lit le catalogue et télécharge, rien d'autre. */
 const actorOf = (req: AuthedRequest): Actor => ({
   id: req.auth?.user.id ?? '',
   manage: permissionsOf(req).includes('tools.manage'),
@@ -151,9 +151,10 @@ export class ToolsController {
     await this.tools.removeVersion(id, versionId, actorOf(req), metaOf(req));
   }
 
-  /** Dernière version saine. */
+  /** Dernière version saine. Ouvert à tous, visiteurs compris (décision du 10/11/2026) : les logiciels validés sont à la portée de chacun. */
   @Get(':id/download')
-  @RequirePermission('tools.download')
+  @OpenRead()
+  @RequirePermission('tools.read')
   async downloadLatest(
     @Param('id', ParseUUIDPipe) id: string,
     @Req() req: AuthedRequest,
@@ -163,7 +164,8 @@ export class ToolsController {
   }
 
   @Get(':id/versions/:versionId/download')
-  @RequirePermission('tools.download')
+  @OpenRead()
+  @RequirePermission('tools.read')
   async download(
     @Param('id', ParseUUIDPipe) id: string,
     @Param('versionId', ParseUUIDPipe) versionId: string,

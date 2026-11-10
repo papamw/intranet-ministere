@@ -24,7 +24,6 @@ const PERMISSIONS = [
   'documents.read',
   'documents.upload',
   'tools.read',
-  'tools.download',
   'tools.request',
   'tools.manage',
   'applications.read',

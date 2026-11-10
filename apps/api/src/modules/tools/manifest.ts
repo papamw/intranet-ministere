@@ -10,10 +10,10 @@ export default defineModule({
   row: 'main',
   order: 40,
   permissions: {
-    // Le catalogue et les empreintes se lisent sans connexion (AD-11).
+    // Catalogue, empreintes et téléchargements sont ouverts à tous, sans connexion : les outils validés sont à la
+    // portée de chacun (décision du 10/11/2026). Le visiteur ne peut recevoir qu'un droit de lecture : le téléchargement
+    // relève donc de `tools.read`.
     'tools.read': ['visitor', 'agent', 'contributor', 'editor', 'admin'],
-    // Le téléchargement exige une connexion : il est tracé au nom de l'agent (EF-41).
-    'tools.download': ['agent', 'contributor', 'editor', 'admin'],
     // « Faire une demande » (EF-45).
     'tools.request': ['agent', 'contributor', 'editor', 'admin'],
     // Ajouter, retirer, publier une version, répondre aux demandes : administrateur seul (ES-06).

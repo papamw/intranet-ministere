@@ -15,7 +15,7 @@ afterEach(() => {
 const AGENT = {
   ...ADMIN_PROFILE,
   roles: ['agent'],
-  permissions: ['tools.read', 'tools.download', 'tools.request'],
+  permissions: ['tools.read', 'tools.request'],
 };
 const ADMIN = {
   ...AGENT,
@@ -120,7 +120,7 @@ describe('catalogue d’outils (EF-40, EF-41, EF-42, EF-43)', () => {
     expect(within(card).getByText('sha256sum 7-Zip-setup.exe')).toBeInTheDocument();
   });
 
-  it('un visiteur lit le catalogue et les empreintes mais doit se connecter pour télécharger (AD-11)', async () => {
+  it('un visiteur non connecté télécharge et voit l’empreinte, comme tout le monde', async () => {
     mockApi({
       'GET /auth/me': () => ({ status: 401, body: { message: 'Connexion requise.' } }),
       'GET /menu': ok({ items: VISITOR_MENU }),
@@ -129,11 +129,16 @@ describe('catalogue d’outils (EF-40, EF-41, EF-42, EF-43)', () => {
     });
     renderApp('/outils');
     const card = await screen.findByRole('article', { name: '7-Zip' });
-    expect(within(card).queryByRole('link', { name: /Télécharger/ })).not.toBeInTheDocument();
-    expect(
-      within(card).getByRole('link', { name: 'Se connecter pour télécharger' }),
-    ).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Télécharger 7-Zip' })).toHaveAttribute(
+      'href',
+      '/api/tools/zip/download',
+    );
+    expect(within(card).queryByRole('link', { name: /Se connecter/ })).not.toBeInTheDocument();
     expect(within(card).getByRole('button', { name: 'Empreinte SHA-256' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Télécharger le pack' })).toHaveAttribute(
+      'href',
+      '/api/tools/pack/download',
+    );
   });
 
   it('une carte sans version saine n’offre pas de téléchargement', async () => {

@@ -13,8 +13,8 @@ connexion (AD-11). Les corps d'erreur suivent le format commun (`message`, `erro
 | `PATCH /tools/:id` | `tools.manage` | Modifie ; `active: false` retire du catalogue, `featured: true` en fait le pack recommandé (un seul) |
 | `POST /tools/:id/versions` | `tools.manage` | `multipart/form-data` : champs `file` et `version`. L'empreinte est calculée par le serveur |
 | `DELETE /tools/:id/versions/:versionId` | `tools.manage` | Supprime une version et son fichier |
-| `GET /tools/:id/download` | `tools.download` (agent connecté) | Dernière version saine ; compte le téléchargement et l'inscrit au journal |
-| `GET /tools/:id/versions/:versionId/download` | `tools.download` | Une version précise |
+| `GET /tools/:id/download` | `tools.read` (lecture libre : **sans connexion**) | Dernière version saine ; compte le téléchargement et l'inscrit au journal (sans nom pour un visiteur, avec l'adresse IP) |
+| `GET /tools/:id/versions/:versionId/download` | `tools.read` (lecture libre) | Une version précise |
 | `GET /tools/categories`, `POST`, `PATCH /:id`, `DELETE /:id` | lecture libre / `tools.manage` | Catégories (filtres) ; suppression refusée si elles contiennent des outils |
 | `POST /tools/requests` | `tools.request` | Demande de logiciel (`title`, `justification`) ; notifie les administrateurs |
 | `GET /tools/requests?status=&page=` | `tools.request` | L'administrateur voit toutes les demandes, un agent les siennes |

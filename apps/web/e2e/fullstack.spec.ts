@@ -579,12 +579,19 @@ test('phase 4 — un outil est ajouté, téléchargé et son empreinte vérifié
       .digest('hex'),
   ).toBe(expected);
 
-  // 4. Un visiteur lit le catalogue mais ne télécharge pas ; un agent n'ajoute rien (ES-06).
+  // 4. Un visiteur lit et télécharge comme un agent ; seul l'administrateur ajoute (ES-06).
   const visitor = await playwright.request.newContext({
     baseURL: process.env.FULLSTACK_URL ?? 'http://localhost:8080',
   });
   expect((await visitor.get('/api/tools')).status()).toBe(200);
-  expect((await visitor.get(`/api/tools/${toolId}/download`)).status()).toBe(401);
+  // Les outils sont à la portée de tous : un visiteur télécharge aussi, et obtient le même fichier.
+  const anonymous = await visitor.get(`/api/tools/${toolId}/download`);
+  expect(anonymous.status()).toBe(200);
+  expect(
+    createHash('sha256')
+      .update(await anonymous.body())
+      .digest('hex'),
+  ).toBe(expected);
   await visitor.dispose();
   const agentCsrf = (await (await agent.page.request.get('/api/auth/me')).json())
     .csrfToken as string;

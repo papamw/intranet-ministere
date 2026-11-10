@@ -24,7 +24,7 @@ module (EM-01).
 
 | Question | Décision |
 | -------- | -------- |
-| Qui télécharge un outil ? | **Agents connectés seulement.** Le catalogue et les empreintes se lisent sans connexion (AD-11) ; le téléchargement exige une connexion et est tracé au nom de l'agent |
+| Qui télécharge un outil ? | ~~Agents connectés seulement~~ → **Tout le monde, sans connexion** (décision du 10/11/2026 : les outils validés sont à la portée de chacun). Le téléchargement est compté et tracé (au nom de l'agent s'il est connecté, sinon avec l'adresse IP) |
 | « Guide d'utilisation » d'une application (EF-52) | **Adresse seulement** (interne ou externe), saisie par l'administrateur ; aucun lien avec le module Partage de données |
 | Demandes de logiciel (EF-45) et idées (EF-55) | **Écrans dans chaque module** pour l'administrateur (statut, réponse) **et notification** ; le demandeur est notifié de la réponse |
 
@@ -46,8 +46,7 @@ Références vers `stored_files` et `users` sans clé étrangère (AD-03).
 
 ## Règles
 
-- Droits (section 2) : `tools.read` et `applications.read` (tous, y compris visiteurs pour la lecture), `tools.download`
-  (agent connecté), `tools.manage` et `applications.manage` (administrateur), `tools.request` / `applications.suggest`
+- Droits (section 2) : `tools.read` et `applications.read` (tous, y compris visiteurs pour la lecture), `tools.manage` et `applications.manage` (administrateur), `tools.request` / `applications.suggest`
   (agent connecté).
 - Ajout ou retrait d'un outil, nouvelle version, changement d'une fiche : administrateur seul, vérifié côté serveur et
   tracé au journal d'audit. Téléchargement tracé (EF-41).
