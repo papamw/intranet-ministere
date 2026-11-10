@@ -18,6 +18,7 @@ import { parseBody } from '../auth/schemas.js';
 import { PRISMA } from '../database/database.module.js';
 import type { PrismaClient } from '../database/prisma-client.js';
 import { ModuleRegistryService } from './registry.service.js';
+import { CORE_VERSION } from './version.js';
 
 const updateSchema = z
   .object({
@@ -46,7 +47,7 @@ export class ModulesAdminController {
     const states = [...(await this.registry.states()).values()].sort(
       (a, b) => a.order - b.order || a.id.localeCompare(b.id),
     );
-    return { items: states };
+    return { items: states, coreVersion: CORE_VERSION };
   }
 
   /** Active ou désactive un module, ou change ses rôles destinataires. Effet immédiat, sans redémarrage. */
