@@ -29,7 +29,7 @@ export const ADMIN_MENU: MenuItem[] = [
   item('tools', 'Outils informatiques', '/outils', 'main', 40),
   item('applications', 'Applications DSSI', '/applications', 'main', 50),
   item('admin', 'Administration', '/admin', 'main', 60, { core: true }),
-  item('directory', 'Annuaire des agents', '/annuaire', 'complementary', 10, soon),
+  item('directory', 'Annuaire des agents', '/annuaire', 'complementary', 10),
   item('support', 'Support informatique', '/support', 'complementary', 20, soon),
   item('rooms', 'Réservation de salles', '/salles', 'complementary', 30, soon),
   item('training', 'Formations', '/formations', 'complementary', 40, soon),

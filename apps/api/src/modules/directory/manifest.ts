@@ -3,12 +3,15 @@ import { defineModule } from '../../core/modules/manifest.js';
 export default defineModule({
   id: 'directory',
   name: 'Annuaire des agents',
-  description: 'Recherche d’un agent ou d’un service par nom, direction ou fonction.',
-  version: '0.1.0',
-  minCoreVersion: '1.0.0',
+  description: 'Recherche d’un agent ou d’un service par nom ou direction.',
+  version: '0.2.0',
+  minCoreVersion: '1.4.0',
   route: '/annuaire',
   row: 'complementary',
   order: 10,
-  comingSoon: true,
-  defaultEnabled: false,
+  defaultRoles: ['agent', 'contributor', 'editor', 'admin'],
+  permissions: {
+    // Données personnelles : réservé aux agents connectés (jamais aux visiteurs).
+    'directory.read': ['agent', 'contributor', 'editor', 'admin'],
+  },
 });

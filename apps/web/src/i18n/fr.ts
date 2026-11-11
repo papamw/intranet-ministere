@@ -451,6 +451,22 @@ export const fr = {
       fingerprintOf: 'Empreinte',
     },
   },
+  directory: {
+    title: 'Annuaire des agents',
+    subtitle: 'Retrouvez un collègue par son nom, son courriel ou sa direction.',
+    searchLabel: 'Nom ou courriel',
+    departmentLabel: 'Direction',
+    allDepartments: 'Toutes les directions',
+    submit: 'Rechercher',
+    none: 'Aucun agent ne correspond.',
+    count: (n: number) => (n === 1 ? '1 agent trouvé.' : `${n} agents trouvés.`),
+    cols: { name: 'Nom', department: 'Direction', email: 'Courriel' },
+    noDepartment: 'Non renseignée',
+    pagination: 'Pages de l’annuaire',
+    previous: 'Page précédente',
+    next: 'Page suivante',
+    pageOf: (p: number, n: number) => `Page ${p} sur ${n}`,
+  },
   applications: {
     title: 'Applications développées par la DSSI',
     subtitle:
