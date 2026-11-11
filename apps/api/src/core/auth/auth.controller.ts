@@ -76,7 +76,7 @@ export class AuthController {
     return this.profile(req.auth!);
   }
 
-  @RateLimit({ name: 'change-password', max: 10, windowSeconds: 900 })
+  @RateLimit({ name: 'change-password', max: 10, windowSeconds: 900, by: 'account' })
   @Post('change-password')
   @HttpCode(204)
   @AllowPasswordChange()

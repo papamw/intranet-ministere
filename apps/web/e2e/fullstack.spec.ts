@@ -49,7 +49,7 @@ test('le mot de passe provisoire doit être changé avant d’accéder à l’in
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 });
 
-test('le menu vient de l’API : 6 onglets en bas, 5 emplacements « bientôt disponible » en haut', async ({
+test('le menu vient de l’API : 6 onglets en bas, l’Annuaire actif et 4 emplacements « bientôt disponible » en haut', async ({
   page,
 }) => {
   await page.goto('/connexion');
@@ -66,7 +66,13 @@ test('le menu vient de l’API : 6 onglets en bas, 5 emplacements « bientôt di
     'Administration',
   ]);
   const top = page.getByTestId('row-top').locator('[aria-disabled="true"]');
-  await expect(top).toHaveCount(5);
+  await expect(top).toHaveCount(4);
+  await page
+    .getByTestId('row-top')
+    .getByRole('link', { name: /Annuaire/ })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Annuaire des agents');
+  await expect(page.getByRole('row', { name: /Awa DIOP/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Administrateur · DSSI/ })).toBeVisible();
 
   await page.getByTestId('row-bottom').getByRole('link', { name: 'Outils informatiques' }).click();
@@ -187,8 +193,9 @@ test('administration : créer un utilisateur depuis l’interface ; il doit chan
     'Applications DSSI',
   ]);
   // « Réservation de salles » est réservée aux éditeurs et administrateurs : absente pour un agent.
-  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(4);
+  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(3);
   await expect(agent.getByTestId('row-top')).not.toContainText('Réservation de salles');
+  await expect(agent.getByTestId('row-top').getByRole('link', { name: /Annuaire/ })).toBeVisible();
   await agent.goto('/admin');
   await expect(agent.getByRole('heading', { level: 1 })).toHaveText('Page introuvable');
   await other.close();
