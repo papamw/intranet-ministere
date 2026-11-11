@@ -16,6 +16,8 @@
 | ENF-08 journaux | API et Nginx en JSON ; rotation par taille (Docker) | Nginx : syntaxe ; API : typecheck |
 | ENF-09 couverture | `npm run test:coverage -w @intranet/api` ; seuil 70 % sur le noyau | **noyau : 93,7 % des lignes, 91,7 % des instructions, 86,6 % des branches** |
 | EA-04 contrastes | 5,52:1 et 8,26:1 : conformes, sans ajustement | calcul (`docs/accessibilite.md`) |
+| ENF-01, ENF-02 charge | `scripts/load-test.mjs` (sans dépendance) : 100 agents simultanés, 10 pages chacun (8 appels par page) sur la pile Docker réelle | **p95 : 66 à 98 ms** pour l'API (seuil 300 ms), recherche p95 98 ms (seuil 1 s), connexion p95 120 ms, 0 erreur. Poste de développement (12 CPU, 8 Go), **base presque vide** : à refaire sur le serveur de préproduction avec des données réelles |
+| ES-09, ES-10 | journal d'audit : écriture seule par déclencheur PostgreSQL, aucune purge dans le code ; `.env` ignoré par git, seules des valeurs de test sont versionnées ; l'API refuse en production une `SESSION_SECRET` d'exemple (nouveau, testé) | lecture du code, test de configuration |
 | Documentation | `deploy/README.md` (sauvegarde, mise à jour, module, TLS), `docs/operations.md`, `docs/security.md`, `docs/accessibilite.md`, `docs/recette.md` (grille des 43 EF obligatoires) | relecture |
 
 Suites : 415 tests d'intégration de l'API (3 ignorés), 147 tests de l'interface, 166 parcours Playwright (10 ignorés),
@@ -23,18 +25,22 @@ lint, dépendances entre modules et typecheck sans erreur.
 
 Correction au passage : le test de téléchargement d'un outil lisait le compteur avant son écriture (course, test seul).
 
+## Enseignements du test de charge
+
+- **Saturation** (100 agents sans temps de lecture, 250 requêtes/s en continu) : latence médiane ~430 ms. C'est le débit d'une seule instance d'API, pas un défaut de requête ; un agent réel lit entre deux pages.
+- **Arrivée simultanée** (100 connexions à la même milliseconde) : connexion à ~1,7 s (hachage argon2 volontairement coûteux) et latences de 600 ms le temps que l'afflux passe. Acceptable ; à surveiller au pic du matin.
+- Le test a révélé que la limite de recherche par adresse (60/min) aurait bloqué un site entier derrière une seule adresse : **la recherche est désormais limitée par compte** (par adresse seulement pour un visiteur), et la limite de connexion par adresse est passée de 20 à 200 / 15 min (le blocage par compte, 5 échecs, protège les comptes).
+- Tous les agents virtuels partagent un compte : l'API est lancée avec `RATE_LIMIT_FACTOR=100` pour ce test (variable relayée par le compose).
+
 ## Écarts et points d'attention
 
 - **Annuaire** : « fonction » et téléphone n'existent pas dans le modèle de comptes ; non affichés (à ajouter si voulu).
 - **Rotation des journaux** : par taille (8 × 20 Mo par conteneur), pas « hebdomadaire » comme l'écrit ENF-08.
 - **Limiteur** : compteurs en mémoire d'une seule instance d'API.
-- **ES-09** : la conservation du journal d'audit ≥ 12 mois n'a pas été vérifiée (aucune purge n'a été cherchée dans le code).
 
 ## Reste à faire
 
 **Par moi, à la demande :**
-- Test de charge reproductible (ENF-01, ENF-02) : 100 connexions simultanées, p95 < 300 ms, recherche < 1 s.
-- Vérifier qu'aucune purge n'efface le journal avant 12 mois (ES-09) ; contrôle des secrets hors dépôt (ES-10).
 - Audit axe-core sur les pages encore absentes de la liste (états d'erreur, formulaires ouverts).
 - Mesurer l'installation sur un serveur vierge (ENF-10) et la compléter.
 - Guide de l'agent d'une page.

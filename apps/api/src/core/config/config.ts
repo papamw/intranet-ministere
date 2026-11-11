@@ -29,6 +29,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (sessionSecret.length < 32) {
     throw new Error('SESSION_SECRET est requis (32 caractères minimum).');
   }
+  // La valeur d'exemple de `.env.example` ne doit jamais signer de vraies sessions (ES-10).
+  if (production && /change-me|dev-only|example/i.test(sessionSecret)) {
+    throw new Error(
+      'SESSION_SECRET est une valeur d’exemple : générez-en une (openssl rand -base64 48).',
+    );
+  }
   return {
     sessionSecret,
     cookieSecure: env.COOKIE_SECURE ? env.COOKIE_SECURE === 'true' : production,

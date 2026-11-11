@@ -30,7 +30,7 @@ export class AuthController {
     };
   }
 
-  @RateLimit({ name: 'login', max: 20, windowSeconds: 900 })
+  @RateLimit({ name: 'login', max: 200, windowSeconds: 900 })
   @Public()
   @Post('login')
   @HttpCode(200)

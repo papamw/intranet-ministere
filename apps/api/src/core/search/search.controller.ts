@@ -40,7 +40,7 @@ export class SearchController {
     @Inject(ModuleRegistryService) private readonly modules: ModuleRegistryService,
   ) {}
 
-  @RateLimit({ name: 'search', max: 60, windowSeconds: 60 })
+  @RateLimit({ name: 'search', max: 60, windowSeconds: 60, by: 'account' })
   @Get()
   @OpenRead()
   async run(@Query() query: unknown, @Req() req: AuthedRequest) {

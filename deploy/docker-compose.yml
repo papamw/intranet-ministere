@@ -52,6 +52,8 @@ services:
       # pour un essai en HTTP seulement, mettre COOKIE_SECURE=false dans .env.
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       FILES_DIR: /var/lib/intranet/files
+      # Multiplicateur des limites de débit (ES-08) : 1 en production ; plus haut seulement pour un test de charge.
+      RATE_LIMIT_FACTOR: ${RATE_LIMIT_FACTOR:-1}
       CLAMD_HOST: clamd
     volumes:
       - files:/var/lib/intranet/files

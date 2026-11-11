@@ -30,7 +30,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Limitation de débit sur la connexion (ES-0
     prisma = createPrismaClient(TEST_DATABASE_URL);
     await seedCore(prisma);
     app = await bootApp(await discoverModules());
-    process.env.RATE_LIMIT_FACTOR = '1'; // limites réelles pour ce test
+    process.env.RATE_LIMIT_FACTOR = '0.025'; // 200 × 0,025 = 5 tentatives pour ce test
     app.get(RateLimiter).reset();
   });
   afterAll(async () => {
@@ -40,10 +40,10 @@ describe.skipIf(!TEST_DATABASE_URL)('Limitation de débit sur la connexion (ES-0
     await prisma?.$disconnect();
   });
 
-  it('refuse (429, Retry-After) au-delà de 20 tentatives de connexion par adresse, et le journalise une fois', async () => {
+  it('refuse (429, Retry-After) au-delà de la limite de tentatives de connexion par adresse, et le journalise une fois', async () => {
     const http = app.getHttpServer();
     const before = await prisma.auditLog.count({ where: { action: 'security.rate_limited' } });
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 5; i++) {
       const res = await request(http)
         .post('/api/auth/login')
         .send({ identifier: 'inconnu', password: 'x' });

@@ -20,7 +20,7 @@ export interface RateLimitRule {
   /** Requêtes permises par fenêtre. */
   max: number;
   windowSeconds: number;
-  /** `ip` : par adresse ; `account` : par compte connecté (adresse pour un visiteur). Les deux s'appliquent. */
+  /** `ip` : par adresse ; `account` : par compte connecté, par adresse pour un visiteur ; `both` : les deux clés. */
   by?: 'ip' | 'account' | 'both';
 }
 
@@ -90,7 +90,10 @@ export class RateLimitGuard implements CanActivate {
     const userId = req.auth?.user.id;
     const by = rule.by ?? 'both';
     const keys: string[] = [];
-    if (by !== 'account') keys.push(`${rule.name}|ip|${req.ip ?? '?'}`);
+    // « account » : un agent connecté est limité par son compte (des centaines d'agents peuvent partager une adresse
+    // derrière la traduction d'adresses du ministère) ; un visiteur, qui n'a pas de compte, par son adresse.
+    if (by === 'ip' || by === 'both' || (by === 'account' && !userId))
+      keys.push(`${rule.name}|ip|${req.ip ?? '?'}`);
     if (by !== 'ip' && userId) keys.push(`${rule.name}|user|${userId}`);
 
     for (const key of keys) {
