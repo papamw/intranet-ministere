@@ -321,6 +321,7 @@ export const fr = {
         'auth.login': 'Connexion',
         'auth.login_failed': 'Échec de connexion',
         'auth.login_blocked': 'Connexion refusée (compte bloqué)',
+        'security.rate_limited': 'Trop de requêtes (limite atteinte)',
         'auth.account_locked': 'Compte bloqué',
         'auth.logout': 'Déconnexion',
         'auth.password_changed': 'Mot de passe changé',

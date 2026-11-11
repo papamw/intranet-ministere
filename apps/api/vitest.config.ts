@@ -6,6 +6,8 @@ export default defineConfig({
   plugins: [swc.vite({ module: { type: 'es6' } })],
   test: {
     globals: true,
+    // Les tests ouvrent des centaines de sessions depuis la même adresse : limites très hautes (ES-08).
+    env: { RATE_LIMIT_FACTOR: '10000' },
     include: ['src/**/*.test.ts'],
     globalSetup: ['./test/global-setup.ts'],
     // Les tests d'intégration partagent une base : on les exécute un fichier à la fois.

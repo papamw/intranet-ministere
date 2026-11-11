@@ -9,6 +9,7 @@ import { PRISMA } from '../database/database.module.js';
 import type { PrismaClient } from '../database/prisma-client.js';
 import { toCsv } from './csv.js';
 import { pageOf } from './dto.js';
+import { RateLimit } from '../security/rate-limit.js';
 
 /** Plafond d'un export : au-delà, l'administrateur affine les filtres (dates, utilisateur, action). */
 export const EXPORT_MAX_ROWS = 50_000;
@@ -81,6 +82,7 @@ export class AuditAdminController {
    * tracé. Cellules neutralisées contre l'injection de formules ; jamais de mot de passe ni de jeton (ES-09), car le
    * journal n'en contient pas.
    */
+  @RateLimit({ name: 'audit-export', max: 10, windowSeconds: 3600, by: 'account' })
   @Get('export')
   async export(@Query() query: unknown, @Req() req: AuthedRequest, @Res() res: Response) {
     const q = parseBody(exportSchema, query);

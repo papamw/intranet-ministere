@@ -19,6 +19,7 @@ import { parseBody } from '../auth/schemas.js';
 import { PRISMA } from '../database/database.module.js';
 import type { PrismaClient } from '../database/prisma-client.js';
 import { parseCsv, toCsv } from './csv.js';
+import { RateLimit } from '../security/rate-limit.js';
 
 /** Au plus 200 comptes par fichier : le hachage de chaque mot de passe provisoire prend du temps (argon2). */
 export const MAX_IMPORT_ROWS = 200;
@@ -91,6 +92,7 @@ export class UsersImportController {
       .send(toCsv(IMPORT_TEMPLATE));
   }
 
+  @RateLimit({ name: 'users-import', max: 30, windowSeconds: 3600, by: 'account' })
   @Post('preview')
   @HttpCode(200)
   async preview(@Body() body: unknown) {
@@ -113,6 +115,7 @@ export class UsersImportController {
   }
 
   /** Crée les comptes. Les mots de passe provisoires ne sont renvoyés qu'ici, une seule fois (EF-02). */
+  @RateLimit({ name: 'users-import', max: 30, windowSeconds: 3600, by: 'account' })
   @Post()
   async run(@Body() body: unknown, @Req() req: AuthedRequest) {
     const { csv } = parseBody(bodySchema, body);

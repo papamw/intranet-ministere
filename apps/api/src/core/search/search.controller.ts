@@ -6,6 +6,7 @@ import { parseBody } from '../auth/schemas.js';
 import { VISITOR_ROLE } from '../database/core-data.js';
 import { ModuleRegistryService } from '../modules/registry.service.js';
 import { SearchRegistry, type SearchViewer } from './search.registry.js';
+import { RateLimit } from '../security/rate-limit.js';
 
 const GROUP_SIZE = 5;
 const PAGE_SIZE = 25;
@@ -39,6 +40,7 @@ export class SearchController {
     @Inject(ModuleRegistryService) private readonly modules: ModuleRegistryService,
   ) {}
 
+  @RateLimit({ name: 'search', max: 60, windowSeconds: 60 })
   @Get()
   @OpenRead()
   async run(@Query() query: unknown, @Req() req: AuthedRequest) {
