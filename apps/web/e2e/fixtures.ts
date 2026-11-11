@@ -29,6 +29,7 @@ const PERMISSIONS = [
   'applications.read',
   'applications.suggest',
   'applications.manage',
+  'directory.read',
 ];
 
 const notificationsSeed = () => [
@@ -313,6 +314,40 @@ export async function mockApi(
             total: 1,
             page: 1,
             pageSize: 25,
+          }),
+        );
+      case 'GET /directory/departments':
+        return route.fulfill(
+          json(200, {
+            items: [{ id: 'd-1', code: 'DSSI', name: 'Direction des systèmes d’information' }],
+          }),
+        );
+      case 'GET /directory':
+        return route.fulfill(
+          json(200, {
+            total: 2,
+            page: 1,
+            pageSize: 25,
+            items: [
+              {
+                id: 'u1',
+                firstName: 'Awa',
+                lastName: 'DIOP',
+                email: 'awa.diop@example.test',
+                department: {
+                  id: 'd-1',
+                  code: 'DSSI',
+                  name: 'Direction des systèmes d’information',
+                },
+              },
+              {
+                id: 'u2',
+                firstName: 'Moussa',
+                lastName: 'FALL',
+                email: 'moussa.fall@example.test',
+                department: null,
+              },
+            ],
           }),
         );
       case 'GET /applications/domains':

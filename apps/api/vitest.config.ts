@@ -12,5 +12,12 @@ export default defineConfig({
     globalSetup: ['./test/global-setup.ts'],
     // Les tests d'intégration partagent une base : on les exécute un fichier à la fois.
     fileParallelism: false,
+    // `npm run test:coverage` : le noyau doit rester couvert à 70 % au moins (ENF-09).
+    coverage: {
+      provider: 'v8',
+      include: ['src/core/**'],
+      exclude: ['**/*.test.ts', 'src/generated/**'],
+      thresholds: { lines: 70, statements: 70, functions: 70, branches: 70 },
+    },
   },
 });

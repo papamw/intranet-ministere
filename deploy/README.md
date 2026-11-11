@@ -1,6 +1,6 @@
 # Déploiement
 
-Première version (phase 0). Le guide complet d'installation, de sauvegarde et de mise à jour est livré en phase 6 (ENF-10).
+Guide d'installation, de sauvegarde et de mise à jour (ENF-10). Exploitation détaillée : `docs/operations.md` ; sécurité : `docs/security.md` ; recette : `docs/recette.md`.
 
 ## Prérequis
 
@@ -46,7 +46,36 @@ changer à sa première connexion. Détails : `docs/auth.md`.
 - Les conteneurs applicatifs et Nginx ne tournent pas en root.
 - Contrôle de santé : `GET /api/health`.
 
-## Reste à faire (phases suivantes)
+## Sauvegarde et restauration (ENF-04)
 
-- TLS et nom de domaine (phase 6), en-têtes de sécurité complets (ES-07).
-- Sauvegardes et restauration (ENF-04), antivirus ClamAV (phase 3).
+```bash
+deploy/scripts/backup.sh                                   # base + fichiers dans ./backups, 30 jours
+BACKUP_COPY=/mnt/secours deploy/scripts/backup.sh          # avec copie sur un second support
+deploy/scripts/restore.sh backups/intranet-AAAAMMJJ-HHMMSS # restauration complète (destructif, demande confirmation)
+```
+
+Planification quotidienne et test de restauration trimestriel : `docs/operations.md`.
+
+## Mise à jour
+
+1. Sauvegarde obligatoire : `deploy/scripts/backup.sh`.
+2. `git pull` (ou dépôt de la nouvelle version), puis
+   `docker compose -f deploy/docker-compose.yml --env-file .env up -d --build`.
+3. Les migrations s'appliquent seules (service `migrate`). Vérifier `GET /api/health`.
+4. En cas d'échec : restaurer la sauvegarde de l'étape 1 et revenir à la version précédente du code.
+
+## Ajouter ou retirer un module
+
+`npm run new:module -- <identifiant>` génère le dossier du module (API et interface) ; un module s'active ou se
+désactive dans Administration > Modules, sans redémarrage. Règles : `docs/modules.md`.
+
+## TLS et nom de domaine
+
+Non fournis par cette version : Nginx écoute en HTTP (port 8080). En production, placer devant lui le répartiteur ou le
+serveur TLS du ministère (certificat du domaine interne), qui transmet `X-Forwarded-For` et `X-Forwarded-Proto`, et
+laisser `COOKIE_SECURE=true`. L'en-tête HSTS est déjà envoyé. **À fournir par la DSSI** : domaine et certificat.
+
+## Reste à faire
+
+- Domaine, certificat TLS, source des signatures ClamAV hors ligne (voir `docs/phase-6.md`).
+- Mesure du temps d'installation sur un serveur vierge (ENF-10, objectif : moins d'une heure).

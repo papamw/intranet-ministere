@@ -21,6 +21,7 @@ const ROUTES = [
   '/admin/parametres',
   '/admin/architecture',
   '/recherche?q=budget',
+  '/annuaire',
 ];
 
 for (const route of ROUTES) {

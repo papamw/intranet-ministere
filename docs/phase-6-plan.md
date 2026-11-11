@@ -4,8 +4,7 @@ Exigences visées (section 10) : EA-01 à EA-10, ES-07 à ES-12, ENF-01 à ENF-1
 
 Critère d'acceptation : _recette de la section 11 signée par la DSSI._
 
-**Statut : plan à valider.** La phase 5 doit d'abord être validée par la DSSI (CLAUDE.md). Branche prévue :
-`phase-6-finition`, issue de `phase-5-recherche-administration`.
+**Statut : en cours** — bilan intermédiaire dans `docs/phase-6.md`. La phase 5 est validée (demande du responsable du projet, 11/11/2026). Branche `phase-6-finition`, issue de `phase-5-recherche-administration`.
 
 ## État de départ (constaté dans le dépôt)
 
