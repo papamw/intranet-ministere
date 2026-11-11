@@ -250,7 +250,13 @@ describe.skipIf(!TEST_DATABASE_URL)('Recherche globale (EF-04, ES-03)', () => {
       groups: Group[];
       total: number;
     };
-    expect(body.groups.map((g) => g.type)).toEqual(['news', 'documents', 'tools', 'applications']);
+    expect(body.groups.map((g) => g.type)).toEqual([
+      'news',
+      'documents',
+      'tools',
+      'applications',
+      'directory', // l'Annuaire répond aux agents ; aucun agent ne porte ce mot
+    ]);
     expect(body.total).toBe(2 + 3 + 1 + 1);
   });
 

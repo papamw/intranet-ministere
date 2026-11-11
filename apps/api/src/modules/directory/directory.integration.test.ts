@@ -35,6 +35,9 @@ describe.skipIf(!TEST_DATABASE_URL)('Annuaire des agents (module d’essai)', ()
     });
   });
   afterAll(async () => {
+    // La direction de test ne doit pas survivre : d'autres suites comptent les directions.
+    await prisma?.user.deleteMany({ where: { departmentId: deptId } });
+    await prisma?.department.deleteMany({ where: { id: deptId } });
     await app?.close();
     await prisma?.$disconnect();
   });

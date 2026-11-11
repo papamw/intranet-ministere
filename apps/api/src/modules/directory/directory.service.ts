@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { PRISMA } from '../../core/database/database.module.js';
 import type { PrismaClient } from '../../core/database/prisma-client.js';
 import { Prisma } from '../../generated/prisma/client.js';
-import { termsOf } from '../../core/search/text-match.js';
+import { matchIds, termsOf } from '../../core/search/text-match.js';
 import { PAGE_SIZE } from './schemas.js';
 
 export interface DirectoryEntry {
@@ -18,24 +18,39 @@ export interface DirectoryEntry {
 export class DirectoryService {
   constructor(@Inject(PRISMA) private readonly prisma: PrismaClient) {}
 
-  private where(text: string | undefined, department?: string): Prisma.UserWhereInput {
-    const terms = termsOf(text ?? '');
-    return {
+  /**
+   * Comptes correspondant au texte : sans accents ni casse, jokers du texte saisi neutralisés (`matchIds`, comme la
+   * recherche globale). Un mot de la direction compte aussi : « DSSI » trouve toute la direction.
+   */
+  private async where(
+    text: string | undefined,
+    department?: string,
+  ): Promise<Prisma.UserWhereInput> {
+    const base: Prisma.UserWhereInput = {
       active: true,
       ...(department ? { departmentId: department } : {}),
-      AND: terms.map((t) => ({
-        OR: [
-          { firstName: { contains: t, mode: 'insensitive' as const } },
-          { lastName: { contains: t, mode: 'insensitive' as const } },
-          { email: { contains: t, mode: 'insensitive' as const } },
-          { department: { name: { contains: t, mode: 'insensitive' as const } } },
-        ],
-      })),
+    };
+    if (!termsOf(text ?? '').length) return base;
+    const [byUser, byDepartment] = await Promise.all([
+      matchIds(
+        this.prisma,
+        {
+          table: 'users',
+          columns: ['last_name', 'first_name', 'email'],
+          where: Prisma.sql`active = true`,
+        },
+        text!,
+      ),
+      matchIds(this.prisma, { table: 'departments', columns: ['name', 'code'] }, text!),
+    ]);
+    return {
+      ...base,
+      OR: [{ id: { in: byUser } }, { departmentId: { in: byDepartment } }],
     };
   }
 
   async list(input: { q?: string; department?: string; page: number }) {
-    const where = this.where(input.q, input.department);
+    const where = await this.where(input.q, input.department);
     const [total, rows] = await Promise.all([
       this.prisma.user.count({ where }),
       this.prisma.user.findMany({

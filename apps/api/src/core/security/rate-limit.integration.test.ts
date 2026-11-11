@@ -34,13 +34,15 @@ describe.skipIf(!TEST_DATABASE_URL)('Limitation de débit sur la connexion (ES-0
     app.get(RateLimiter).reset();
   });
   afterAll(async () => {
-    process.env.RATE_LIMIT_FACTOR = saved;
+    if (saved === undefined) delete process.env.RATE_LIMIT_FACTOR;
+    else process.env.RATE_LIMIT_FACTOR = saved;
     await app?.close();
     await prisma?.$disconnect();
   });
 
   it('refuse (429, Retry-After) au-delà de 20 tentatives de connexion par adresse, et le journalise une fois', async () => {
     const http = app.getHttpServer();
+    const before = await prisma.auditLog.count({ where: { action: 'security.rate_limited' } });
     for (let i = 0; i < 20; i++) {
       const res = await request(http)
         .post('/api/auth/login')
@@ -58,6 +60,6 @@ describe.skipIf(!TEST_DATABASE_URL)('Limitation de débit sur la connexion (ES-0
       .send({ identifier: 'inconnu', password: 'x' })
       .expect(429);
     const entries = await prisma.auditLog.count({ where: { action: 'security.rate_limited' } });
-    expect(entries).toBe(1);
+    expect(entries - before).toBe(1);
   });
 });

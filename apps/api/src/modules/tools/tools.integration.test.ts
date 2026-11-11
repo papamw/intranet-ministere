@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Readable } from 'node:stream';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createPrismaClient, type PrismaClient } from '../../core/database/prisma-client.js';
 import { seedCore } from '../../core/database/seed-core.js';
 import { SCAN_JOB } from '../../core/files/files.service.js';
@@ -193,11 +193,17 @@ describe.skipIf(!TEST_DATABASE_URL)('Outils informatiques (EF-40 à EF-45, ES-06
     expect(anonymous.headers['content-disposition']).toContain('attachment');
     expect(anonymous.headers['x-content-type-options']).toBe('nosniff');
 
-    const counted = await prisma.toolsUsage.aggregate({
-      where: { toolId: tool.id },
-      _sum: { count: true },
+    // Le compteur et le journal sont écrits juste après l'envoi du fichier : on attend qu'ils soient là.
+    await vi.waitFor(async () => {
+      const counted = await prisma.toolsUsage.aggregate({
+        where: { toolId: tool.id },
+        _sum: { count: true },
+      });
+      expect(counted._sum.count).toBe(2);
+      expect(
+        await prisma.auditLog.count({ where: { action: 'tools.downloaded', objectId: tool.id } }),
+      ).toBe(2);
     });
-    expect(counted._sum.count).toBe(2);
     // Les deux téléchargements sont tracés ; celui du visiteur n'a pas de nom, seulement l'adresse IP.
     const audit = await prisma.auditLog.findMany({
       where: { action: 'tools.downloaded', objectId: tool.id },
