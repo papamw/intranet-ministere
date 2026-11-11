@@ -18,7 +18,7 @@
 | EA-04 contrastes | 5,52:1 et 8,26:1 : conformes, sans ajustement | calcul (`docs/accessibilite.md`) |
 | ENF-01, ENF-02 charge | `scripts/load-test.mjs` (sans dépendance) : 100 agents simultanés, 10 pages chacun (8 appels par page) sur la pile Docker réelle | **p95 : 66 à 98 ms** pour l'API (seuil 300 ms), recherche p95 98 ms (seuil 1 s), connexion p95 120 ms, 0 erreur. Poste de développement (12 CPU, 8 Go), **base presque vide** : à refaire sur le serveur de préproduction avec des données réelles |
 | ES-09, ES-10 | journal d'audit : écriture seule par déclencheur PostgreSQL, aucune purge dans le code ; `.env` ignoré par git, seules des valeurs de test sont versionnées ; l'API refuse en production une `SESSION_SECRET` d'exemple (nouveau, testé) | lecture du code, test de configuration |
-| Documentation | `deploy/README.md` (sauvegarde, mise à jour, module, TLS), `docs/operations.md`, `docs/security.md`, `docs/accessibilite.md`, `docs/recette.md` (grille des 43 EF obligatoires) | relecture |
+| Documentation | `deploy/README.md` (sauvegarde, mise à jour, module, TLS), `docs/operations.md`, `docs/security.md`, `docs/accessibilite.md`, `docs/recette.md` (grille des 43 EF obligatoires), `docs/guide-agent.md` (guide de l'agent, une page ; coordonnées du support à renseigner) | relecture |
 
 Suites : 415 tests d'intégration de l'API (3 ignorés), 147 tests de l'interface, 166 parcours Playwright (10 ignorés),
 lint, dépendances entre modules et typecheck sans erreur.
@@ -43,7 +43,6 @@ Correction au passage : le test de téléchargement d'un outil lisait le compteu
 **Par moi, à la demande :**
 - Audit axe-core sur les pages encore absentes de la liste (états d'erreur, formulaires ouverts).
 - Mesurer l'installation sur un serveur vierge (ENF-10) et la compléter.
-- Guide de l'agent d'une page.
 
 **Par la DSSI :**
 - **Rejouer la restauration complète** (`restore.sh` n'a pas été exécuté : il supprime des données ; voir
