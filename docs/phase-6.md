@@ -18,6 +18,7 @@
 | EA-04 contrastes | 5,52:1 et 8,26:1 : conformes, sans ajustement | calcul (`docs/accessibilite.md`) |
 | ENF-01, ENF-02 charge | `scripts/load-test.mjs` (sans dépendance) : 100 agents simultanés, 10 pages chacun (8 appels par page) sur la pile Docker réelle | **p95 : 66 à 98 ms** pour l'API (seuil 300 ms), recherche p95 98 ms (seuil 1 s), connexion p95 120 ms, 0 erreur. Poste de développement (12 CPU, 8 Go), **base presque vide** : à refaire sur le serveur de préproduction avec des données réelles |
 | ES-09, ES-10 | journal d'audit : écriture seule par déclencheur PostgreSQL, aucune purge dans le code ; `.env` ignoré par git, seules des valeurs de test sont versionnées ; l'API refuse en production une `SESSION_SECRET` d'exemple (nouveau, testé) | lecture du code, test de configuration |
+| ENF-10 installation | clone neuf de la branche, procédure de `deploy/README.md` suivie à la lettre (`.env`, `up -d --build`, premier administrateur) | **26 s** jusqu'à une page servie et un administrateur créé, **avec le cache Docker déjà chaud** ; sans cache, ajouter le téléchargement des images et `npm ci` (quelques minutes). **Non mesuré sur un serveur réellement vierge** : à chronométrer par la DSSI (objectif : moins d'une heure) |
 | Documentation | `deploy/README.md` (sauvegarde, mise à jour, module, TLS), `docs/operations.md`, `docs/security.md`, `docs/accessibilite.md`, `docs/recette.md` (grille des 43 EF obligatoires), `docs/guide-agent.md` (guide de l'agent, une page ; coordonnées du support à renseigner) | relecture |
 
 Suites : 415 tests d'intégration de l'API (3 ignorés), 147 tests de l'interface, 166 parcours Playwright (10 ignorés),
@@ -32,6 +33,8 @@ Correction au passage : le test de téléchargement d'un outil lisait le compteu
 - Le test a révélé que la limite de recherche par adresse (60/min) aurait bloqué un site entier derrière une seule adresse : **la recherche est désormais limitée par compte** (par adresse seulement pour un visiteur), et la limite de connexion par adresse est passée de 20 à 200 / 15 min (le blocage par compte, 5 échecs, protège les comptes).
 - Tous les agents virtuels partagent un compte : l'API est lancée avec `RATE_LIMIT_FACTOR=100` pour ce test (variable relayée par le compose).
 
+Au passage, l'essai d'installation avec le fichier `.env.example` non modifié a montré le garde-fou ES-10 en action : l'API refuse de démarrer avec la clé de session d'exemple et le journal dit pourquoi.
+
 ## Écarts et points d'attention
 
 - **Annuaire** : « fonction » et téléphone n'existent pas dans le modèle de comptes ; non affichés (à ajouter si voulu).
@@ -42,7 +45,6 @@ Correction au passage : le test de téléchargement d'un outil lisait le compteu
 
 **Par moi, à la demande :**
 - Audit axe-core sur les pages encore absentes de la liste (états d'erreur, formulaires ouverts).
-- Mesurer l'installation sur un serveur vierge (ENF-10) et la compléter.
 
 **Par la DSSI :**
 - **Rejouer la restauration complète** (`restore.sh` n'a pas été exécuté : il supprime des données ; voir

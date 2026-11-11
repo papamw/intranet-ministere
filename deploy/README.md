@@ -21,7 +21,7 @@ docker compose -f deploy/docker-compose.dev.yml up
 ## Installation (préproduction, production)
 
 ```bash
-cp .env.example .env        # puis remplacer les mots de passe et SESSION_SECRET (openssl rand -base64 48)
+cp .env.example .env        # puis remplacer POSTGRES_PASSWORD et SESSION_SECRET (openssl rand -base64 48) ; l'API refuse de démarrer avec la valeur d'exemple
 docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
 ```
 
@@ -78,4 +78,4 @@ laisser `COOKIE_SECURE=true`. L'en-tête HSTS est déjà envoyé. **À fournir p
 ## Reste à faire
 
 - Domaine, certificat TLS, source des signatures ClamAV hors ligne (voir `docs/phase-6.md`).
-- Mesure du temps d'installation sur un serveur vierge (ENF-10, objectif : moins d'une heure).
+- Chronométrer l'installation sur un serveur réellement vierge (ENF-10, objectif : moins d'une heure) ; en laboratoire avec cache Docker : 26 s.
