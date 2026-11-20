@@ -18,7 +18,24 @@ docker compose -f deploy/docker-compose.dev.yml up
 - Les sources de `apps/api`, `apps/web` et `packages` sont montées dans les conteneurs.
 - Mot de passe de la base : valeur de développement par défaut, jamais utilisée en production.
 
-## Installation (préproduction, production)
+## Installation sur un serveur vierge, depuis le dépôt GitHub
+
+Seuls Git et Docker (24+, plugin Compose) sont requis sur le serveur. Le dépôt est privé : sur le serveur, s'authentifier
+auprès de GitHub (clé de déploiement en lecture seule ou jeton d'accès) avant le clone.
+
+```bash
+git clone <url-du-depot> intranet && cd intranet
+git checkout <branche-ou-étiquette>          # la version à installer
+deploy/scripts/install.sh --admin <matricule> <courriel> <prénom> <nom> [code-direction]
+```
+
+Le script crée `.env` avec des secrets aléatoires, construit et démarre la pile, attend l'API et crée le premier
+administrateur (mot de passe provisoire affiché une seule fois). `--http` désactive le cookie `Secure` pour un essai sans
+TLS ; `--port <n>` change le port exposé. Il est relançable : un `.env` existant n'est jamais écrasé. La première
+construction télécharge les images et les dépendances (accès Internet requis **à l'installation seulement** ; l'application,
+elle, n'appelle aucune ressource externe). Les étapes détaillées ci-dessous font la même chose à la main.
+
+## Installation manuelle (préproduction, production)
 
 ```bash
 cp .env.example .env        # puis remplacer POSTGRES_PASSWORD et SESSION_SECRET (openssl rand -base64 48) ; l'API refuse de démarrer avec la valeur d'exemple
