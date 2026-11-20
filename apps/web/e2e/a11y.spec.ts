@@ -231,3 +231,70 @@ test('@a11y la recherche se lance depuis la barre du haut, au clavier', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Résultats pour « budget »');
   await expect(page.getByRole('link', { name: 'Budget 2027 de la direction' })).toBeVisible();
 });
+
+async function expectNoViolations(page: import('@playwright/test').Page) {
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .analyze();
+  expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
+}
+
+test('@a11y axe-core sans erreur : outils, formulaire d’ajout et panneau des versions ouverts', async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto('/outils/gestion');
+  await page.getByRole('button', { name: 'Ajouter un outil' }).click();
+  await expect(page.getByLabel('Nom', { exact: true })).toBeVisible();
+  await expectNoViolations(page);
+  await page.getByRole('button', { name: 'Annuler' }).click();
+  await page.getByRole('button', { name: 'Versions', exact: true }).first().click();
+  await expectNoViolations(page);
+});
+
+test('@a11y axe-core sans erreur : applications, formulaire d’ajout ouvert', async ({ page }) => {
+  await mockApi(page);
+  await page.goto('/applications/gestion');
+  await page.getByRole('button', { name: 'Ajouter une application' }).click();
+  await expect(page.getByLabel('Nom', { exact: true })).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('@a11y axe-core sans erreur : import CSV avec fichier en erreur', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/admin/users/import/preview', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        valid: false,
+        count: 0,
+        rows: [],
+        errors: [{ line: 2, message: 'Courriel invalide.' }],
+      }),
+    }),
+  );
+  await page.goto('/admin/utilisateurs/import');
+  await page.getByLabel('Fichier CSV').setInputFiles({
+    name: 'agents.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('matricule;prenom;nom;courriel\r\nX;Y;Z;pas-un-courriel\r\n'),
+  });
+  await page.getByRole('button', { name: 'Vérifier le fichier' }).click();
+  await expect(page.getByRole('alert').first()).toBeVisible();
+  await expectNoViolations(page);
+});
+
+test('@a11y axe-core sans erreur : page en erreur serveur (500)', async ({ page }) => {
+  await mockApi(page);
+  await page.route('**/api/news**', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ message: 'Erreur interne.' }),
+    }),
+  );
+  await page.goto('/actualites');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expectNoViolations(page);
+});

@@ -890,6 +890,95 @@ test('phase 5 — la recherche ne renvoie jamais un contenu interdit ; import CS
   ]);
 });
 
+test('phase 6 — interface : une pièce jointe d’actualité, une version d’outil et un import CSV passent par de vrais fichiers', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const adminCsrf = (await (await page.request.get('/api/auth/me')).json()).csrfToken as string;
+  const stamp = Date.now();
+
+  // 1. Pièce jointe d'actualité : un éditeur joint un PDF depuis le formulaire ; l'analyse le déclare sain.
+  const editor = await openSession(page, browser, { roles: ['agent', 'editor'], first: 'Joint' });
+  await editor.page.getByRole('link', { name: 'Publier une actualité' }).click();
+  await editor.page.getByLabel('Titre', { exact: true }).fill(`Note avec pièce jointe ${stamp}`);
+  await editor.page.getByLabel('Catégorie').selectOption({ label: 'Informatique' });
+  const body = editor.page.getByRole('textbox', { name: 'Texte de la publication' });
+  await body.click();
+  await editor.page.keyboard.type('Voir le document joint.');
+  await editor.page.getByRole('button', { name: 'Enregistrer le brouillon' }).click();
+  await expect(editor.page).toHaveURL(/\/actualites\/[0-9a-f-]{36}$/);
+  await editor.page.getByRole('button', { name: 'Modifier', exact: true }).click();
+  await expect(editor.page.getByLabel('Ajouter une pièce jointe')).toBeVisible({ timeout: 15_000 });
+  await editor.page.getByLabel('Ajouter une pièce jointe').setInputFiles({
+    name: `note-${stamp}.pdf`,
+    mimeType: 'application/pdf',
+    buffer: PDF,
+  });
+  await expect(editor.page.getByText(`« note-${stamp}.pdf » ajouté.`)).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(editor.page.getByText('Analysé')).toBeVisible({ timeout: 90_000 });
+
+  // 2. Version d'outil : l'administrateur dépose un fichier depuis la page de gestion.
+  const headers = { 'X-CSRF-Token': adminCsrf };
+  const { items: categories } = await (await page.request.get('/api/tools/categories')).json();
+  const toolName = `Outil interface ${stamp}`;
+  const created = await page.request.post('/api/tools', {
+    headers,
+    data: {
+      name: toolName,
+      abbreviation: 'OI',
+      categoryId: categories[0].id,
+      description: 'Outil du parcours interface.',
+      platforms: ['Windows'],
+    },
+  });
+  expect(created.status()).toBe(201);
+  await page.goto('/outils/gestion');
+  const article = page.getByRole('article', { name: toolName });
+  await article.getByRole('button', { name: 'Versions', exact: true }).click();
+  await article.getByLabel('Numéro de version').fill('2.0.1');
+  const exe = Buffer.alloc(2048);
+  exe.write('MZ');
+  exe.writeUInt32LE(0x80, 0x3c);
+  exe.write('PE\0\0', 0x80, 'latin1');
+  exe.write(`interface-${stamp}`, 0x200, 'latin1');
+  await article.getByLabel('Fichier', { exact: true }).setInputFiles({
+    name: 'setup.exe',
+    mimeType: 'application/octet-stream',
+    buffer: exe,
+  });
+  await article.getByRole('button', { name: 'Déposer une version' }).click();
+  await expect(article.getByText('Version 2.0.1 déposée')).toBeVisible({ timeout: 30_000 });
+  await expect(article.getByText(createHash('sha256').update(exe).digest('hex'))).toBeVisible();
+
+  // 3. Import CSV : un vrai fichier, vérifié puis créé ; les comptes importés existent.
+  const csv =
+    'matricule;prenom;nom;courriel;direction;roles\r\n' +
+    `I-${stamp};Ines;IMPORT;ines.${stamp}@example.test;;agent\r\n` +
+    `J-${stamp};Jean;IMPORT;jean.${stamp}@example.test;;agent\r\n`;
+  await page.goto('/admin/utilisateurs/import');
+  await page.getByLabel('Fichier CSV').setInputFiles({
+    name: 'agents.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from(csv, 'utf8'),
+  });
+  await page.getByRole('button', { name: 'Vérifier le fichier' }).click();
+  await expect(page.getByText('Fichier valide : 2 comptes à créer')).toBeVisible();
+  await page.getByRole('button', { name: 'Créer 2 comptes' }).click();
+  await expect(page.getByRole('heading', { name: '2 comptes créés' })).toBeVisible();
+  const users = await (await page.request.get(`/api/admin/users?q=IMPORT`)).json();
+  const emails = JSON.stringify(users);
+  expect(emails).toContain(`ines.${stamp}@example.test`);
+  expect(emails).toContain(`jean.${stamp}@example.test`);
+
+  await editor.context.close();
+});
+
 test('la déconnexion ferme la session côté serveur', async ({ page }) => {
   await page.goto('/connexion');
   await signIn(page, FINAL);

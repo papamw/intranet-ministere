@@ -44,8 +44,12 @@ Au passage, l'essai d'installation avec le fichier `.env.example` non modifié a
 
 ## Reste à faire
 
-**Par moi, à la demande :**
-- Audit axe-core sur les pages encore absentes de la liste (états d'erreur, formulaires ouverts).
+**Fait depuis le bilan :** audits axe-core des formulaires ouverts (outils, applications), de l'import CSV en erreur et
+d'une page en erreur serveur ; parcours réel (`fullstack.spec.ts`) d'une pièce jointe d'actualité, d'une version d'outil
+et d'un import CSV par l'interface ; installation en une commande (`deploy/scripts/install.sh`, voir `deploy/README.md`).
+
+**À valider :** `docs/specifications-modules-complementaires.md` (Support, Salles, Formations : proposition, aucun code
+tant qu'elle n'est pas validée).
 
 **Par la DSSI :**
 - **Rejouer la restauration complète** (`restore.sh` n'a pas été exécuté : il supprime des données ; voir
