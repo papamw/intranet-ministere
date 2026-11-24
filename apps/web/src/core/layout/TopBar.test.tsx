@@ -33,7 +33,7 @@ describe('TopBar', () => {
 
   it('les modules complémentaires sont désactivés et non navigables', () => {
     setup();
-    expect(screen.queryByRole('link', { name: /Support informatique/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Réservation de salles/ })).not.toBeInTheDocument();
     expect(
       screen.getByText(/Assistant documentaire/).closest('[aria-disabled="true"]'),
     ).not.toBeNull();

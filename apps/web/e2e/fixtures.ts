@@ -30,7 +30,48 @@ const PERMISSIONS = [
   'applications.suggest',
   'applications.manage',
   'directory.read',
+  'support.create',
+  'support.manage',
 ];
+
+const SUPPORT_TICKET = {
+  id: 't1',
+  reference: 'S-2026-0001',
+  title: 'Imprimante du couloir',
+  category: 'workstation',
+  urgency: 'high',
+  status: 'in_progress',
+  requester: { id: 'u-9', firstName: 'Moussa', lastName: 'Fall' },
+  assignee: { id: 'u-1', firstName: 'Awa', lastName: 'Diop' },
+  createdAt: '2026-11-20T09:00:00.000Z',
+  updatedAt: '2026-11-20T10:00:00.000Z',
+};
+const SUPPORT_DETAIL = {
+  ...SUPPORT_TICKET,
+  description: 'Elle ne répond plus depuis ce matin.',
+  resolvedAt: null,
+  closedAt: null,
+  messages: [
+    {
+      id: 'm1',
+      author: { id: 'u-1', firstName: 'Awa', lastName: 'Diop' },
+      body: 'Nous regardons.',
+      internal: false,
+      createdAt: '2026-11-20T10:00:00.000Z',
+    },
+    {
+      id: 'm2',
+      author: { id: 'u-1', firstName: 'Awa', lastName: 'Diop' },
+      body: 'Probablement le bac de toner.',
+      internal: true,
+      createdAt: '2026-11-20T10:05:00.000Z',
+    },
+  ],
+  attachments: [
+    { id: 'a1', name: 'erreur.png', extension: 'png', size: 2048, scanStatus: 'clean' },
+  ],
+  abilities: { reply: true, close: true, manage: true },
+};
 
 const notificationsSeed = () => [
   {
@@ -315,6 +356,16 @@ export async function mockApi(
             page: 1,
             pageSize: 25,
           }),
+        );
+      case 'GET /support/tickets':
+        return route.fulfill(
+          json(200, { items: [SUPPORT_TICKET], total: 1, page: 1, pageSize: 10 }),
+        );
+      case 'GET /support/tickets/t1':
+        return route.fulfill(json(200, SUPPORT_DETAIL));
+      case 'GET /support/assignees':
+        return route.fulfill(
+          json(200, { items: [{ id: 'u-1', firstName: 'Awa', lastName: 'Diop' }] }),
         );
       case 'GET /directory/departments':
         return route.fulfill(

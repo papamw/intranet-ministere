@@ -7,6 +7,7 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 - `docs/phase-3.md` : bilan de la phase 3 (partage de données, fichiers, antivirus) ; `docs/phase-3-plan.md` : plan et décisions.
 - `docs/phase-4.md` : bilan de la phase 4 (outils informatiques, applications DSSI) ; `docs/phase-4-plan.md` : plan et décisions ; `docs/tools-api.md` : routes des deux modules.
 - `docs/phase-5.md` : bilan de la phase 5 (recherche globale, import CSV, export du journal, paramètres, architecture) ; `docs/phase-5-plan.md` : plan et décisions ; `docs/search.md` : la recherche et comment l'étendre.
+- `docs/support.md` : module Support informatique (cycle d'une demande, API, décisions) ; `docs/specifications-modules-complementaires.md` : propositions Support, Salles, Formations.
 - `docs/files.md` : fichiers du noyau (stockage, contrôle du dépôt, antivirus, quarantaine, téléchargement).
 - `docs/phase-2.md` : bilan de la phase 2 ; `docs/phase-2-plan.md` : son plan et ses décisions.
 - `docs/news-api.md` : API du module Actualités.

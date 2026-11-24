@@ -200,13 +200,16 @@ describe.skipIf(!TEST_DATABASE_URL)('page d’accueil (EF-10 à EF-14)', () => {
         label: 'Publier une actualité',
         route: '/actualites/nouvelle',
       };
-      expect((await home(contributor)).actions).toEqual([expected]);
-      expect((await home(editor1)).actions).toEqual([expected]);
-      expect((await home(agent)).actions).toEqual([]);
+      // Les actions des autres modules (« Demander de l'aide ») ne sont pas l'objet de ce test.
+      const news = async (u: Parameters<typeof home>[0]) =>
+        (await home(u)).actions.filter((a) => a.id.startsWith('news.'));
+      expect(await news(contributor)).toEqual([expected]);
+      expect(await news(editor1)).toEqual([expected]);
+      expect(await news(agent)).toEqual([]);
 
       await send(admin, 'patch', '/admin/modules/news', { enabled: false }).expect(200);
       try {
-        expect((await home(contributor)).actions).toEqual([]);
+        expect(await news(contributor)).toEqual([]);
       } finally {
         await send(admin, 'patch', '/admin/modules/news', { enabled: true }).expect(200);
       }

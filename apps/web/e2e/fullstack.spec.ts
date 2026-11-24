@@ -49,7 +49,7 @@ test('le mot de passe provisoire doit être changé avant d’accéder à l’in
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 });
 
-test('le menu vient de l’API : 6 onglets en bas, l’Annuaire actif et 4 emplacements « bientôt disponible » en haut', async ({
+test('le menu vient de l’API : 6 onglets en bas, l’Annuaire et le Support actifs et 3 emplacements « bientôt disponible » en haut', async ({
   page,
 }) => {
   await page.goto('/connexion');
@@ -66,7 +66,8 @@ test('le menu vient de l’API : 6 onglets en bas, l’Annuaire actif et 4 empla
     'Administration',
   ]);
   const top = page.getByTestId('row-top').locator('[aria-disabled="true"]');
-  await expect(top).toHaveCount(4);
+  await expect(top).toHaveCount(3);
+  await expect(page.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
   await page
     .getByTestId('row-top')
     .getByRole('link', { name: /Annuaire/ })
@@ -193,9 +194,11 @@ test('administration : créer un utilisateur depuis l’interface ; il doit chan
     'Applications DSSI',
   ]);
   // « Réservation de salles » est réservée aux éditeurs et administrateurs : absente pour un agent.
-  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(3);
+  // Restent désactivés pour lui : Formations et Assistant documentaire ; l'Annuaire et le Support sont actifs.
+  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(2);
   await expect(agent.getByTestId('row-top')).not.toContainText('Réservation de salles');
   await expect(agent.getByTestId('row-top').getByRole('link', { name: /Annuaire/ })).toBeVisible();
+  await expect(agent.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
   await agent.goto('/admin');
   await expect(agent.getByRole('heading', { level: 1 })).toHaveText('Page introuvable');
   await other.close();
@@ -888,6 +891,133 @@ test('phase 5 — la recherche ne renvoie jamais un contenu interdit ; import CS
     colleague.context.close(),
     outsider.context.close(),
   ]);
+});
+
+test('support — une demande suit son cycle ; un agent ne voit pas celle d’un autre ; un fichier infecté est mis en quarantaine', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const requester = await openSession(page, browser, { roles: ['agent'], first: 'Demandeur' });
+  const stranger = await openSession(page, browser, { roles: ['agent'], first: 'Etranger' });
+  const tech = await openSession(page, browser, {
+    roles: ['agent', 'editor'],
+    first: 'Technicien',
+  });
+  const csrf = async (p: typeof page) =>
+    (await (await p.request.get('/api/auth/me')).json()).csrfToken;
+  const stamp = Date.now();
+  const title = `Imprimante du couloir ${stamp}`;
+
+  // 1. Le demandeur crée la demande par le formulaire.
+  await requester.page.goto('/support/nouvelle');
+  await requester.page.getByLabel('Objet').fill(title);
+  await requester.page.getByLabel('Urgence').selectOption('high');
+  await requester.page.getByLabel('Description').fill('Elle ne répond plus depuis ce matin.');
+  await requester.page.getByRole('button', { name: 'Envoyer la demande' }).click();
+  await expect(requester.page.getByRole('heading', { level: 1 })).toContainText(title);
+  const ticketId = requester.page.url().split('/').pop()!;
+
+  // 2. Un autre agent ne la voit nulle part ; le technicien, si.
+  expect((await stranger.page.request.get(`/api/support/tickets/${ticketId}`)).status()).toBe(404);
+  await stranger.page.goto('/support');
+  await expect(stranger.page.getByText(title)).toHaveCount(0);
+  expect((await stranger.page.request.get('/api/support/tickets?scope=all')).status()).toBe(403);
+  await expect(async () => {
+    await tech.page.reload();
+    await expect(tech.page.getByRole('button', { name: /Notifications, \d+ non lue/ })).toBeVisible(
+      {
+        timeout: 2_000,
+      },
+    );
+  }).toPass({ timeout: 30_000 });
+  await tech.page.goto('/support/toutes?attribution=none');
+  await tech.page.getByRole('link', { name: new RegExp(title) }).click();
+  await expect(tech.page.getByRole('heading', { name: 'Traitement' })).toBeVisible();
+
+  // 3. Le technicien se l'attribue, écrit une note interne puis répond.
+  await tech.page.getByRole('button', { name: 'Me l’attribuer' }).click();
+  await expect(tech.page.getByText('Attribution enregistrée.')).toBeVisible();
+  await tech.page.getByLabel('Votre message').fill('Note : bac de toner à remplacer.');
+  await tech.page.getByLabel('Note interne (invisible du demandeur)').check();
+  await tech.page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await expect(tech.page.getByText('Message envoyé.')).toBeVisible();
+  await tech.page.getByLabel('Votre message').fill('Nous passons au bureau cet après-midi.');
+  await tech.page.getByRole('button', { name: 'Envoyer', exact: true }).click();
+  await expect(tech.page.getByText('Nous passons au bureau cet après-midi.')).toBeVisible();
+
+  // 4. Le demandeur voit la réponse, pas la note interne, et reçoit une notification.
+  await requester.page.reload();
+  await expect(requester.page.getByText('Nous passons au bureau cet après-midi.')).toBeVisible();
+  await expect(requester.page.getByText('bac de toner')).toHaveCount(0);
+  await expect(requester.page.getByRole('heading', { name: 'Traitement' })).toHaveCount(0);
+  await expect(
+    requester.page.getByRole('button', { name: /Notifications, \d+ non lue/ }),
+  ).toBeVisible();
+
+  // 5. Le vrai ClamAV met un fichier de test infecté en quarantaine ; le fichier sain est servi.
+  const rCsrf = await csrf(requester.page);
+  const upload = (name: string, buffer: Buffer) =>
+    requester.page.request.post(`/api/support/tickets/${ticketId}/attachments`, {
+      headers: { 'X-CSRF-Token': rCsrf },
+      multipart: { file: { name, mimeType: 'application/octet-stream', buffer } },
+    });
+  const infected = await upload(`virus-${stamp}.txt`, Buffer.from(EICAR));
+  const clean = await upload(`capture-${stamp}.pdf`, PDF);
+  expect(infected.status()).toBe(201);
+  expect(clean.status()).toBe(201);
+  const infectedId = (await infected.json()).id as string;
+  const cleanId = (await clean.json()).id as string;
+  const statusOf = async (attachmentId: string) =>
+    (
+      (await (await requester.page.request.get(`/api/support/tickets/${ticketId}`)).json())
+        .attachments as { id: string; scanStatus: string }[]
+    ).find((a) => a.id === attachmentId)?.scanStatus;
+  await expect
+    .poll(() => statusOf(infectedId), { timeout: 150_000, intervals: [2_000] })
+    .toBe('infected');
+  await expect.poll(() => statusOf(cleanId), { timeout: 60_000, intervals: [2_000] }).toBe('clean');
+  for (const who of [requester, tech]) {
+    expect(
+      (
+        await who.page.request.get(`/api/support/tickets/${ticketId}/attachments/${infectedId}`)
+      ).status(),
+    ).toBe(404);
+  }
+  expect(
+    (
+      await tech.page.request.get(`/api/support/tickets/${ticketId}/attachments/${cleanId}`)
+    ).status(),
+  ).toBe(200);
+
+  // 6. Le technicien résout, le demandeur ferme ; la demande est fermée.
+  await tech.page.reload();
+  await tech.page.getByLabel('Changer le statut').selectOption('resolved');
+  await tech.page.getByRole('button', { name: 'Appliquer le statut' }).click();
+  await expect(tech.page.getByText('Statut mis à jour.')).toBeVisible();
+  await requester.page.reload();
+  await requester.page.getByRole('button', { name: 'Fermer ma demande' }).click();
+  await expect(requester.page.getByText('Demande fermée.')).toBeVisible();
+  const final = await (await requester.page.request.get(`/api/support/tickets/${ticketId}`)).json();
+  expect(final.status).toBe('closed');
+
+  // 7. Le journal d'audit a tout consigné.
+  const audit = await (await page.request.get('/api/admin/audit?pageSize=100')).json();
+  const actions = (audit.items as { action: string; objectId?: string }[])
+    .filter((e) => e.objectId === ticketId)
+    .map((e) => e.action);
+  expect(actions).toEqual(
+    expect.arrayContaining([
+      'support.created',
+      'support.assigned',
+      'support.replied',
+      'support.status_changed',
+    ]),
+  );
+  await Promise.all([requester, stranger, tech].map((x) => x.context.close()));
 });
 
 test('phase 6 — interface : une pièce jointe d’actualité, une version d’outil et un import CSV passent par de vrais fichiers', async ({
