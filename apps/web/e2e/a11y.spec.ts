@@ -26,6 +26,11 @@ const ROUTES = [
   '/support/nouvelle',
   '/support/toutes',
   '/support/t1',
+  '/documentation',
+  '/documentation/nouveau',
+  '/documentation/brouillons',
+  '/documentation/d1',
+  '/documentation/d1/modifier',
 ];
 
 for (const route of ROUTES) {

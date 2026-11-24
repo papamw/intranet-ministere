@@ -76,9 +76,12 @@ describe('contrat du manifeste (EM-05, EM-06)', () => {
       'admin',
       'applications',
       'assistant',
+      'contacts',
       'directory',
+      'documentation',
       'documents',
       'home',
+      'media',
       'news',
       'rooms',
       'support',
@@ -213,6 +216,9 @@ describe.skipIf(!TEST_DATABASE_URL)(
             'support',
             'training',
             'assistant',
+            'media',
+            'contacts',
+            'documentation',
           ]),
         );
         expect(idsOf).not.toContain('admin');
@@ -240,16 +246,26 @@ describe.skipIf(!TEST_DATABASE_URL)(
         });
       });
 
-      it('les onglets sont ordonnés comme dans la maquette : 6 en bas, 5 en haut', async () => {
+      it('les onglets sont ordonnés comme dans la maquette : 7 en bas, 7 en haut', async () => {
         const items = await menu(['agent', 'admin']);
         const of = (row: string) => items.filter((i) => i.row === row).map((i) => i.id);
-        expect(of('main')).toEqual(['home', 'news', 'documents', 'tools', 'applications', 'admin']);
+        expect(of('main')).toEqual([
+          'home',
+          'news',
+          'documents',
+          'tools',
+          'applications',
+          'admin',
+          'contacts',
+        ]);
         expect(of('complementary')).toEqual([
           'directory',
           'support',
           'rooms',
           'training',
           'assistant',
+          'media',
+          'documentation',
         ]);
       });
 

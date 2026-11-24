@@ -6,10 +6,11 @@ describe('topRowOffset', () => {
     expect(topRowOffset(6, 3)).toBe(0);
   });
 
-  it('ajoute un demi-onglet (84 px) quand l’écart est pair', () => {
+  it('ne décale pas non plus quand l’écart est pair : la rangée reste centrée sur l’axe', () => {
     expect(TAB_WIDTH / 2).toBe(84);
-    expect(topRowOffset(6, 6)).toBe(84);
-    expect(topRowOffset(6, 4)).toBe(84);
+    expect(topRowOffset(6, 6)).toBe(0);
+    expect(topRowOffset(6, 4)).toBe(0);
+    expect(topRowOffset(7, 5)).toBe(0);
   });
 
   it('ne décale pas une rangée vide', () => {

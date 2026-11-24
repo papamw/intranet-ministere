@@ -32,7 +32,30 @@ const PERMISSIONS = [
   'directory.read',
   'support.create',
   'support.manage',
+  'documentation.read',
+  'documentation.manage',
 ];
+
+const DOC_TEXT = {
+  id: 'd1',
+  title: 'Organisation de la direction des routes',
+  kind: 'decree',
+  reference: 'Décret n° 2026-123',
+  summary: 'Fixe l’organisation de la direction des routes.',
+  signedOn: '2026-02-10',
+  effectiveOn: '2026-03-01',
+  status: 'in_force',
+  publishedAt: '2026-03-01T09:00:00.000Z',
+  updatedAt: '2026-03-01T09:00:00.000Z',
+  file: { name: 'decret.pdf', extension: 'pdf', size: 20480, scanStatus: 'clean' },
+};
+const DOC_DETAIL = {
+  ...DOC_TEXT,
+  downloads: 4,
+  replaces: { id: 'd0', title: 'Ancien décret', reference: 'Décret n° 2019-9', status: 'repealed' },
+  replacedBy: null,
+  abilities: { manage: true },
+};
 
 const SUPPORT_TICKET = {
   id: 't1',
@@ -357,6 +380,12 @@ export async function mockApi(
             pageSize: 25,
           }),
         );
+      case 'GET /documentation/texts':
+        return route.fulfill(json(200, { items: [DOC_TEXT], total: 1, page: 1, pageSize: 10 }));
+      case 'GET /documentation/years':
+        return route.fulfill(json(200, { items: [2026, 2019] }));
+      case 'GET /documentation/texts/d1':
+        return route.fulfill(json(200, DOC_DETAIL));
       case 'GET /support/tickets':
         return route.fulfill(
           json(200, { items: [SUPPORT_TICKET], total: 1, page: 1, pageSize: 10 }),

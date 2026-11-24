@@ -101,6 +101,34 @@ Le catalogue est-il public (visiteurs) ou réservé aux connectés ?
 
 ---
 
+## 4. Documentation (`documentation`, route `/documentation`)
+
+> Ajout du 2026-11-24 (demande du propriétaire du projet). **Réalisé** (v0.2.0) avec les valeurs par défaut décrites dans `docs/documentation.md`.
+
+**Objectif.** Bibliothèque officielle des textes et procédures du ministère : lois, décrets, arrêtés, circulaires,
+procédures internes, guides. Distincte de « Partage de données » (fichiers de travail par direction) : ici, un texte a une
+référence, des dates et un statut, et la version en vigueur est claire.
+
+| N°     | Exigence                                                                                                                                                         | Prio |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| DOC-01 | Un texte : titre, type (loi, décret, arrêté, circulaire, procédure, guide, autre), référence officielle (ex. « Décret n° 2024-123 »), date de signature, date d'entrée en vigueur, résumé, un fichier. | M    |
+| DOC-02 | Statuts : Brouillon (invisible des lecteurs) → En vigueur → Abrogé. Un texte peut indiquer qu'il **remplace** un autre ; l'ancien est alors marqué abrogé et renvoie vers le nouveau. | M    |
+| DOC-03 | Liste filtrée par type, statut et année, avec recherche sur le titre, la référence et le résumé, triée du plus récent au plus ancien ; page de détail avec historique (remplace / remplacé par). | M    |
+| DOC-04 | Les responsables (`documentation.manage`) créent, modifient, publient, abrogent, remettent en brouillon et suppriment un brouillon.                              | M    |
+| DOC-05 | Le fichier est analysé par l'antivirus avant d'être servi ; un texte ne se publie qu'avec un fichier ; chaque téléchargement est compté et tracé au journal.        | M    |
+| DOC-06 | Recherche globale : les textes publiés seulement, jamais un brouillon.                                                                                          | M    |
+| DOC-07 | Journal d'audit : création, modification, publication, abrogation, retour en brouillon, suppression, dépôt de fichier, téléchargement.                           | M    |
+
+**Droits.** `documentation.read` (agents connectés), `documentation.manage` (éditeur, administrateur ; accordable à un rôle
+dédié). Lecture réservée aux connectés par défaut (pas de lecture libre pour les visiteurs).
+
+**Hors périmètre.** Plusieurs fichiers par texte, historique des modifications du contenu, aperçu en ligne du PDF,
+indexation du contenu des fichiers (phase 7), notifications de nouveaux textes.
+
+**À trancher.** Lecture libre pour les visiteurs ? Types de texte supplémentaires ? Plusieurs fichiers (annexes) par texte ?
+
+---
+
 ## Estimation et ordre proposé
 
 Chaque module est une livraison courte, indépendante (EM-03), sur le modèle des phases 2 à 6 : API + interface +

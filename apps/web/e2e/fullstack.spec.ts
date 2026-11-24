@@ -49,7 +49,7 @@ test('le mot de passe provisoire doit être changé avant d’accéder à l’in
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 });
 
-test('le menu vient de l’API : 6 onglets en bas, l’Annuaire et le Support actifs et 3 emplacements « bientôt disponible » en haut', async ({
+test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support et la Documentation actifs, 4 emplacements « bientôt disponible » en haut et Contacts utiles en bas à droite', async ({
   page,
 }) => {
   await page.goto('/connexion');
@@ -65,8 +65,12 @@ test('le menu vient de l’API : 6 onglets en bas, l’Annuaire et le Support ac
     'Applications DSSI',
     'Administration',
   ]);
+  // « Contacts utiles » ferme la rangée du bas, à droite (emplacement désactivé, après Administration).
+  const last = page.getByTestId('row-bottom').locator('a, span[aria-disabled]').last();
+  await expect(last).toContainText('Contacts utiles');
+  await expect(last).toHaveAttribute('aria-disabled', 'true');
   const top = page.getByTestId('row-top').locator('[aria-disabled="true"]');
-  await expect(top).toHaveCount(3);
+  await expect(top).toHaveCount(4);
   await expect(page.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
   await page
     .getByTestId('row-top')
@@ -194,8 +198,8 @@ test('administration : créer un utilisateur depuis l’interface ; il doit chan
     'Applications DSSI',
   ]);
   // « Réservation de salles » est réservée aux éditeurs et administrateurs : absente pour un agent.
-  // Restent désactivés pour lui : Formations et Assistant documentaire ; l'Annuaire et le Support sont actifs.
-  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(2);
+  // Restent désactivés pour lui, en haut : Formations, Assistant et Médiathèque ; l'Annuaire, le Support et la Documentation sont actifs.
+  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(3);
   await expect(agent.getByTestId('row-top')).not.toContainText('Réservation de salles');
   await expect(agent.getByTestId('row-top').getByRole('link', { name: /Annuaire/ })).toBeVisible();
   await expect(agent.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
@@ -891,6 +895,135 @@ test('phase 5 — la recherche ne renvoie jamais un contenu interdit ; import CS
     colleague.context.close(),
     outsider.context.close(),
   ]);
+});
+
+test('documentation — un texte se publie avec son fichier analysé ; un agent le lit ; un texte qui en remplace un autre l’abroge ; un fichier infecté est bloqué', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(300_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const editor = await openSession(page, browser, {
+    roles: ['agent', 'editor'],
+    first: 'Responsable',
+  });
+  const reader = await openSession(page, browser, { roles: ['agent'], first: 'Lecteur' });
+  const stamp = Date.now();
+  const title = `Décret d’organisation ${stamp}`;
+  const csrf = async (p: typeof page) =>
+    (await (await p.request.get('/api/auth/me')).json()).csrfToken;
+  const eCsrf = await csrf(editor.page);
+
+  // 1. Le responsable crée le texte avec son vrai fichier, par le formulaire.
+  await editor.page.goto('/documentation/nouveau');
+  await editor.page.getByLabel('Titre').fill(title);
+  await editor.page.getByLabel('Type').selectOption('decree');
+  await editor.page.getByLabel('Référence officielle').fill(`Décret n° 2026-${stamp % 10000}`);
+  await editor.page.getByLabel('Résumé').fill('Fixe l’organisation de la direction.');
+  await editor.page.getByLabel('Date d’entrée en vigueur').fill('2026-03-01');
+  await editor.page.getByLabel('Fichier du texte').setInputFiles({
+    name: `decret-${stamp}.pdf`,
+    mimeType: 'application/pdf',
+    buffer: PDF,
+  });
+  await editor.page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(editor.page.getByRole('heading', { level: 1 })).toHaveText(title);
+  const textId = editor.page.url().split('/').pop()!;
+
+  // 2. Brouillon : invisible du lecteur ; la publication attend l'analyse antivirus du vrai ClamAV.
+  expect((await reader.page.request.get(`/api/documentation/texts/${textId}`)).status()).toBe(404);
+  await expect(async () => {
+    await editor.page.reload();
+    await expect(editor.page.getByText(/— Analysé/)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 150_000, intervals: [3_000] });
+  await editor.page.getByRole('button', { name: 'Publier' }).click();
+  await expect(editor.page.getByText('Texte publié.')).toBeVisible();
+
+  // 3. Le lecteur le trouve, l'ouvre et télécharge un fichier analysé ; le responsable voit le compteur.
+  await reader.page.goto('/documentation');
+  await reader.page.getByRole('searchbox', { name: 'Rechercher un texte' }).fill(String(stamp));
+  await reader.page.getByRole('button', { name: 'Rechercher' }).click();
+  await reader.page.getByRole('link', { name: new RegExp(title) }).click();
+  await expect(reader.page.getByRole('heading', { level: 1 })).toHaveText(title);
+  await expect(reader.page.getByRole('heading', { name: 'Gestion' })).toHaveCount(0);
+  const dl = await reader.page.request.get(`/api/documentation/texts/${textId}/file`);
+  expect(dl.status()).toBe(200);
+  expect(Buffer.from(await dl.body()).equals(PDF)).toBe(true);
+  const seenByEditor = await (
+    await editor.page.request.get(`/api/documentation/texts/${textId}`)
+  ).json();
+  expect(seenByEditor.downloads).toBe(1);
+
+  // 4. Un nouveau texte remplace le premier : à sa publication, l'ancien est abrogé et les deux sont reliés.
+  const created = await editor.page.request.post('/api/documentation/texts', {
+    headers: { 'X-CSRF-Token': eCsrf },
+    data: {
+      title: `${title} (version 2)`,
+      kind: 'decree',
+      summary: 'Nouvelle organisation.',
+      replacesId: textId,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const nextId = (await created.json()).id as string;
+  const upload = (id: string, name: string, buffer: Buffer) =>
+    editor.page.request.post(`/api/documentation/texts/${id}/file`, {
+      headers: { 'X-CSRF-Token': eCsrf },
+      multipart: { file: { name, mimeType: 'application/octet-stream', buffer } },
+    });
+  expect((await upload(nextId, `v2-${stamp}.pdf`, PDF)).status()).toBe(201);
+  const scanOf = async (id: string) =>
+    (await (await editor.page.request.get(`/api/documentation/texts/${id}`)).json()).file
+      ?.scanStatus as string | undefined;
+  await expect.poll(() => scanOf(nextId), { timeout: 150_000, intervals: [2_000] }).toBe('clean');
+  const publish = await editor.page.request.post(`/api/documentation/texts/${nextId}/publish`, {
+    headers: { 'X-CSRF-Token': eCsrf },
+    data: {},
+  });
+  expect(publish.status()).toBe(200);
+  await reader.page.goto(`/documentation/${textId}`);
+  await expect(reader.page.getByText('Abrogé').first()).toBeVisible();
+  await expect(
+    reader.page.getByRole('link', { name: new RegExp(`${title} \\(version 2\\)`) }),
+  ).toBeVisible();
+
+  // 5. Un fichier infecté (EICAR) est mis en quarantaine : la publication est refusée, rien n'est servi.
+  const bad = await editor.page.request.post('/api/documentation/texts', {
+    headers: { 'X-CSRF-Token': eCsrf },
+    data: { title: `Texte infecté ${stamp}`, kind: 'other', summary: 'Fichier de test antivirus.' },
+  });
+  const badId = (await bad.json()).id as string;
+  expect((await upload(badId, `virus-${stamp}.txt`, Buffer.from(EICAR))).status()).toBe(201);
+  await expect.poll(() => scanOf(badId), { timeout: 150_000, intervals: [2_000] }).toBe('infected');
+  expect(
+    (
+      await editor.page.request.post(`/api/documentation/texts/${badId}/publish`, {
+        headers: { 'X-CSRF-Token': eCsrf },
+        data: {},
+      })
+    ).status(),
+  ).toBe(409);
+  expect((await editor.page.request.get(`/api/documentation/texts/${badId}/file`)).status()).toBe(
+    404,
+  );
+  expect((await reader.page.request.get(`/api/documentation/texts/${badId}`)).status()).toBe(404);
+
+  // 6. Le journal d'audit a tout consigné.
+  const audit = await (await page.request.get('/api/admin/audit?pageSize=100')).json();
+  const actions = (audit.items as { action: string; objectId?: string }[])
+    .filter((e) => [textId, nextId].includes(e.objectId ?? ''))
+    .map((e) => e.action);
+  expect(actions).toEqual(
+    expect.arrayContaining([
+      'documentation.created',
+      'documentation.file_added',
+      'documentation.published',
+      'documentation.file_downloaded',
+    ]),
+  );
+  await Promise.all([editor, reader].map((x) => x.context.close()));
 });
 
 test('support — une demande suit son cycle ; un agent ne voit pas celle d’un autre ; un fichier infecté est mis en quarantaine', async ({

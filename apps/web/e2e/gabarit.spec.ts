@@ -14,8 +14,8 @@ test.describe('gabarit — ordinateur', () => {
     await page.goto('/');
     const bottom = page.getByTestId('row-bottom').locator('a, span[aria-disabled]');
     const top = page.getByTestId('row-top').locator('a, span[aria-disabled]');
-    await expect(bottom).toHaveCount(6);
-    await expect(top).toHaveCount(5);
+    await expect(bottom).toHaveCount(7);
+    await expect(top).toHaveCount(7);
 
     const rects = async (l: typeof bottom) =>
       l.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
@@ -25,8 +25,8 @@ test.describe('gabarit — ordinateur', () => {
     // Tous les onglets font 168 px de large.
     for (const r of [...b, ...t]) expect(r.width).toBeCloseTo(168, 0);
 
-    // Rangée du haut décalée d'un demi-onglet (84 px) : effet de briques.
-    expect(t[0]!.left - b[0]!.left).toBeCloseTo(84, 0);
+    // Rangée du haut centrée sur l'axe : décalée d'un demi-onglet (84 px) par onglet d'écart (écailles si l'écart est impair).
+    expect(t[0]!.left - b[0]!.left).toBeCloseTo((b.length - t.length) * 84, 0);
 
     // Les deux rangées sont centrées sur le même axe.
     const axis = (r: { left: number; right: number }[]) => (r[0]!.left + r.at(-1)!.right) / 2;
