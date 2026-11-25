@@ -176,7 +176,7 @@ describe('session ouverte', () => {
       await screen.findByRole('heading', { level: 1, name: 'Page introuvable' }),
     ).toBeInTheDocument();
     unmount();
-    renderApp('/salles');
+    renderApp('/assistant');
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Page introuvable' }),
     ).toBeInTheDocument();

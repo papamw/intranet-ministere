@@ -32,7 +32,7 @@ export const ADMIN_MENU: MenuItem[] = [
   item('contacts', 'Contacts utiles', '/contacts', 'main', 70, soon),
   item('directory', 'Annuaire des agents', '/annuaire', 'complementary', 10),
   item('support', 'Support informatique', '/support', 'complementary', 20),
-  item('rooms', 'Réservation de salles', '/salles', 'complementary', 30, soon),
+  item('rooms', 'Réservation de salles', '/salles', 'complementary', 30),
   item('training', 'Formations', '/formations', 'complementary', 40, soon),
   item('assistant', 'Assistant documentaire', '/assistant', 'complementary', 50, soon),
   item('media', 'Médiathèque', '/mediatheque', 'complementary', 60, soon),

@@ -49,7 +49,7 @@ test('le mot de passe provisoire doit être changé avant d’accéder à l’in
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 });
 
-test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support et la Documentation actifs, 4 emplacements « bientôt disponible » en haut et Contacts utiles en bas à droite', async ({
+test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support, les Salles et la Documentation actifs, 3 emplacements « bientôt disponible » en haut et Contacts utiles en bas à droite', async ({
   page,
 }) => {
   await page.goto('/connexion');
@@ -70,7 +70,7 @@ test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support et l
   await expect(last).toContainText('Contacts utiles');
   await expect(last).toHaveAttribute('aria-disabled', 'true');
   const top = page.getByTestId('row-top').locator('[aria-disabled="true"]');
-  await expect(top).toHaveCount(4);
+  await expect(top).toHaveCount(3);
   await expect(page.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
   await page
     .getByTestId('row-top')
@@ -197,10 +197,11 @@ test('administration : créer un utilisateur depuis l’interface ; il doit chan
     'Outils informatiques',
     'Applications DSSI',
   ]);
-  // « Réservation de salles » est réservée aux éditeurs et administrateurs : absente pour un agent.
-  // Restent désactivés pour lui, en haut : Formations, Assistant et Médiathèque ; l'Annuaire, le Support et la Documentation sont actifs.
+  // Restent désactivés pour lui, en haut : Formations, Assistant et Médiathèque ; l'Annuaire, le Support, les Salles et la Documentation sont actifs.
   await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(3);
-  await expect(agent.getByTestId('row-top')).not.toContainText('Réservation de salles');
+  await expect(
+    agent.getByTestId('row-top').getByRole('link', { name: /Réservation de salles/ }),
+  ).toBeVisible();
   await expect(agent.getByTestId('row-top').getByRole('link', { name: /Annuaire/ })).toBeVisible();
   await expect(agent.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
   await agent.goto('/admin');
@@ -1240,6 +1241,80 @@ test('phase 6 — interface : une pièce jointe d’actualité, une version d’
   expect(emails).toContain(`jean.${stamp}@example.test`);
 
   await editor.context.close();
+});
+
+test('salles — un gestionnaire crée une salle ; un agent réserve ; un autre ne voit que « Occupée » et ne peut pas doubler le créneau', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const booker = await openSession(page, browser, { roles: ['agent'], first: 'Reservant' });
+  const rival = await openSession(page, browser, { roles: ['agent'], first: 'Rival' });
+  const csrf = async (p: typeof page) =>
+    (await (await p.request.get('/api/auth/me')).json()).csrfToken;
+  const stamp = Date.now();
+  const roomName = `Salle ${stamp}`;
+  const day = new Date(Date.now() + 14 * 86_400_000);
+  while ([0, 6].includes(day.getUTCDay())) day.setUTCDate(day.getUTCDate() + 1);
+  const date = day.toISOString().slice(0, 10);
+
+  // 1. L'administrateur (gestionnaire) crée la salle par l'interface.
+  await page.goto('/salles/gestion');
+  await page.getByLabel('Nom de la salle').fill(roomName);
+  await page.getByLabel('Bâtiment').fill('Bâtiment A');
+  await page.getByLabel('Capacité').fill('8');
+  await page.getByRole('button', { name: 'Ajouter la salle' }).click();
+  await expect(page.getByRole('article', { name: roomName })).toBeVisible();
+
+  // 2. Un agent réserve le créneau de 10 h à 11 h par le formulaire.
+  await booker.page.goto(`/salles/reserver?date=${date}&start=10:00`);
+  await booker.page
+    .getByLabel('Salle', { exact: true })
+    .selectOption({ label: `${roomName} — Bâtiment A (8 places)` });
+  await booker.page.getByLabel('Objet de la réunion').fill('Comité confidentiel');
+  await booker.page.getByLabel('Nombre de participants').fill('4');
+  await booker.page.getByRole('button', { name: 'Réserver' }).click();
+  await expect(
+    booker.page.getByRole('heading', { level: 1, name: 'Mes réservations' }),
+  ).toBeVisible();
+  await expect(booker.page.getByRole('article', { name: 'Comité confidentiel' })).toBeVisible();
+
+  // 3. Un autre agent voit « Occupée », jamais l'objet ; la base refuse le même créneau.
+  await rival.page.goto(`/salles?date=${date}`);
+  await rival.page.getByLabel('Jour', { exact: true }).fill(date);
+  const row = rival.page.getByRole('row', { name: /^10:00/ });
+  await expect(row.getByText('Occupée').first()).toBeVisible();
+  await expect(rival.page.getByText('Comité confidentiel')).toHaveCount(0);
+  const rooms = await (await rival.page.request.get('/api/rooms')).json();
+  const roomId = rooms.items.find((r: { name: string }) => r.name === roomName).id;
+  const clash = await rival.page.request.post('/api/rooms/bookings', {
+    data: {
+      roomId,
+      title: 'Je prends la salle',
+      startsAt: `${date}T10:30:00.000Z`,
+      endsAt: `${date}T11:30:00.000Z`,
+      attendees: 2,
+    },
+    headers: { 'X-CSRF-Token': await csrf(rival.page) },
+  });
+  expect(clash.status()).toBe(409);
+  const next = await rival.page.request.post('/api/rooms/bookings', {
+    data: {
+      roomId,
+      title: 'Créneau suivant',
+      startsAt: `${date}T11:00:00.000Z`,
+      endsAt: `${date}T12:00:00.000Z`,
+      attendees: 2,
+    },
+    headers: { 'X-CSRF-Token': await csrf(rival.page) },
+  });
+  expect(next.status()).toBe(201);
+
+  await booker.context.close();
+  await rival.context.close();
 });
 
 test('la déconnexion ferme la session côté serveur', async ({ page }) => {

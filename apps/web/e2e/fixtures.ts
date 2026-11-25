@@ -34,6 +34,9 @@ const PERMISSIONS = [
   'support.manage',
   'documentation.read',
   'documentation.manage',
+  'rooms.read',
+  'rooms.book',
+  'rooms.manage',
 ];
 
 const DOC_TEXT = {
@@ -395,6 +398,86 @@ export async function mockApi(
       case 'GET /support/assignees':
         return route.fulfill(
           json(200, { items: [{ id: 'u-1', firstName: 'Awa', lastName: 'Diop' }] }),
+        );
+      case 'GET /rooms': {
+        return route.fulfill(
+          json(200, {
+            items: [
+              {
+                id: 'r1',
+                name: 'Salle Baobab',
+                building: 'Bâtiment A',
+                floor: '1er',
+                capacity: 12,
+                equipment: ['projector'],
+                active: true,
+              },
+              {
+                id: 'r2',
+                name: 'Salle Sahel',
+                building: 'Bâtiment B',
+                floor: '',
+                capacity: 6,
+                equipment: [],
+                active: true,
+              },
+            ],
+          }),
+        );
+      }
+      case 'GET /rooms/availability': {
+        const date = new URL(route.request().url()).searchParams.get('date') ?? '2030-03-04';
+        const room = (id: string, name: string, capacity: number, busy: unknown[]) => ({
+          id,
+          name,
+          building: 'Bâtiment A',
+          floor: '',
+          capacity,
+          equipment: [],
+          active: true,
+          busy,
+        });
+        return route.fulfill(
+          json(200, {
+            date,
+            openHour: 8,
+            closeHour: 18,
+            maxHours: 4,
+            slotMinutes: 30,
+            rooms: [
+              room('r1', 'Salle Baobab', 12, [
+                {
+                  id: 'b1',
+                  title: 'Comité',
+                  requester: 'Awa Diop',
+                  mine: true,
+                  startsAt: `${date}T09:00:00.000Z`,
+                  endsAt: `${date}T10:00:00.000Z`,
+                },
+              ]),
+              room('r2', 'Salle Sahel', 6, [
+                { mine: false, startsAt: `${date}T08:00:00.000Z`, endsAt: `${date}T09:00:00.000Z` },
+              ]),
+            ],
+          }),
+        );
+      }
+      case 'GET /rooms/bookings/mine':
+        return route.fulfill(
+          json(200, {
+            items: [
+              {
+                id: 'b1',
+                roomId: 'r1',
+                room: { id: 'r1', name: 'Salle Baobab', building: 'Bâtiment A' },
+                title: 'Comité',
+                startsAt: '2099-03-04T09:00:00.000Z',
+                endsAt: '2099-03-04T10:00:00.000Z',
+                attendees: 5,
+                status: 'confirmed',
+              },
+            ],
+          }),
         );
       case 'GET /directory/departments':
         return route.fulfill(

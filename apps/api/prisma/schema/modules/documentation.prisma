@@ -11,29 +11,29 @@ enum DocumentationStatus {
 
 /// Texte officiel ou procédure (DOC-01, DOC-02).
 model DocumentationText {
-  id              String              @id @default(uuid()) @db.Uuid
-  title           String
+  id            String              @id @default(uuid()) @db.Uuid
+  title         String
   /// `law`, `decree`, `order`, `circular`, `procedure`, `guide`, `other`.
-  kind            String
+  kind          String
   /// Référence officielle (« Décret n° 2024-123 »), facultative.
-  reference       String?
-  summary         String
-  signedOn        DateTime?           @map("signed_on") @db.Date
-  effectiveOn     DateTime?           @map("effective_on") @db.Date
-  status          DocumentationStatus @default(draft)
+  reference     String?
+  summary       String
+  signedOn      DateTime?           @map("signed_on") @db.Date
+  effectiveOn   DateTime?           @map("effective_on") @db.Date
+  status        DocumentationStatus @default(draft)
   /// Texte que celui-ci remplace (identifiant simple) ; l'ancien passe « abrogé » à la publication.
-  replacesId      String?             @map("replaces_id") @db.Uuid
+  replacesId    String?             @map("replaces_id") @db.Uuid
   /// Fichier stocké du noyau (identifiant simple, sans relation : AD-03).
-  storedFileId    String?             @unique @map("stored_file_id") @db.Uuid
-  fileName        String?             @map("file_name")
-  fileExtension   String?             @map("file_extension")
-  fileSize        BigInt?             @map("file_size")
-  scanStatus      String?             @map("scan_status")
-  downloads       Int                 @default(0)
-  createdById     String              @map("created_by_id") @db.Uuid
-  publishedAt     DateTime?           @map("published_at") @db.Timestamptz(6)
-  createdAt       DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+  storedFileId  String?             @unique @map("stored_file_id") @db.Uuid
+  fileName      String?             @map("file_name")
+  fileExtension String?             @map("file_extension")
+  fileSize      BigInt?             @map("file_size")
+  scanStatus    String?             @map("scan_status")
+  downloads     Int                 @default(0)
+  createdById   String              @map("created_by_id") @db.Uuid
+  publishedAt   DateTime?           @map("published_at") @db.Timestamptz(6)
+  createdAt     DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([status, effectiveOn(sort: Desc)])
   @@index([kind])

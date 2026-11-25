@@ -146,6 +146,8 @@ describe.skipIf(!TEST_DATABASE_URL)(
         expect((await row('admin')).audience.map((a) => a.role.code)).toEqual(['admin']);
         expect((await row('rooms')).audience.map((a) => a.role.code).sort()).toEqual([
           'admin',
+          'agent',
+          'contributor',
           'editor',
         ]);
       });
@@ -213,6 +215,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
             'tools',
             'applications',
             'directory',
+            'rooms',
             'support',
             'training',
             'assistant',
@@ -222,10 +225,9 @@ describe.skipIf(!TEST_DATABASE_URL)(
           ]),
         );
         expect(idsOf).not.toContain('admin');
-        expect(idsOf).not.toContain('rooms'); // réservé aux éditeurs et administrateurs
       });
 
-      it('l’éditeur voit « Réservation de salles », l’administrateur voit tout', async () => {
+      it('l’éditeur et l’administrateur voient aussi « Réservation de salles » ; l’administrateur voit tout', async () => {
         expect((await menu(['editor'])).map((i) => i.id)).toContain('rooms');
         expect((await menu(['agent', 'admin'])).map((i) => i.id)).toEqual(
           expect.arrayContaining(ids),

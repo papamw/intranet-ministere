@@ -1,0 +1,48 @@
+// Tables du module « rooms » : toutes préfixées `rooms_` (AD-03).
+//
+// Les références vers le noyau (demandeur, annulation) sont de simples identifiants, sans relation Prisma (EM-01).
+// L'anti-chevauchement (SAL-03) n'est pas exprimable en Prisma : c'est une contrainte d'exclusion PostgreSQL écrite à la
+// main dans la migration `rooms_module` (extension btree_gist). Ne pas la perdre en régénérant une migration.
+
+/// Salle de réunion (SAL-01).
+model RoomsRoom {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique
+  building  String
+  floor     String   @default("")
+  capacity  Int
+  /// Équipements libres : `projector`, `videoconference`, `whiteboard`, `phone`.
+  equipment String[]
+  /// Une salle retirée n'est plus réservable mais garde son historique.
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  bookings RoomsBooking[]
+
+  @@map("rooms_rooms")
+}
+
+/// Réservation d'un créneau (SAL-03, SAL-04). Une réservation annulée libère le créneau (contrainte partielle).
+model RoomsBooking {
+  id           String    @id @default(uuid()) @db.Uuid
+  roomId       String    @map("room_id") @db.Uuid
+  userId       String    @map("user_id") @db.Uuid
+  title        String
+  startsAt     DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt       DateTime  @map("ends_at") @db.Timestamptz(6)
+  attendees    Int
+  /// `confirmed` ou `cancelled`.
+  status       String    @default("confirmed")
+  cancelledBy  String?   @map("cancelled_by") @db.Uuid
+  cancelReason String?   @map("cancel_reason")
+  cancelledAt  DateTime? @map("cancelled_at") @db.Timestamptz(6)
+  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  room RoomsRoom @relation(fields: [roomId], references: [id], onDelete: Restrict)
+
+  @@index([roomId, startsAt])
+  @@index([userId, startsAt])
+  @@map("rooms_bookings")
+}
