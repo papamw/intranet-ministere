@@ -88,11 +88,32 @@ désactive dans Administration > Modules, sans redémarrage. Règles : `docs/mod
 
 ## TLS et nom de domaine
 
-Non fournis par cette version : Nginx écoute en HTTP (port 8080). En production, placer devant lui le répartiteur ou le
-serveur TLS du ministère (certificat du domaine interne), qui transmet `X-Forwarded-For` et `X-Forwarded-Proto`, et
-laisser `COOKIE_SECURE=true`. L'en-tête HSTS est déjà envoyé. **À fournir par la DSSI** : domaine et certificat.
+HTTPS est fourni par un complément du compose, avec le certificat du ministère (`deploy/certs/fullchain.pem` et
+`privkey.pem`, jamais versionnés) :
+
+```bash
+docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.tls.yml --env-file .env up -d
+```
+
+Le port 80 renvoie vers HTTPS ; HSTS est envoyé ; le cookie de session reste « Secure ». Vérifié avec un certificat
+auto-signé (connexion, cookie, redirection, en-têtes). **À fournir par la DSSI** : domaine et certificat.
+Procédure complète : `docs/mise-en-service.md`.
+
+## Antivirus hors ligne
+
+Sans accès à Internet : `CLAMAV_NO_FRESHCLAMD=true` dans `.env`, puis `deploy/scripts/clamav-import.sh <dossier>`
+chaque semaine (signatures téléchargées sur un poste connecté). Vérifié : import dans un volume vide, démarrage sans
+connexion, détection du fichier de test EICAR.
+
+## Contrôle avant la mise en service
+
+```bash
+deploy/scripts/preflight.sh https://intranet.infra.gouv.sn
+```
+
+Vérifie secrets, HTTPS, en-têtes de sécurité, services, signatures antivirus, sauvegardes et disque ; ne modifie rien.
 
 ## Reste à faire
 
-- Domaine, certificat TLS, source des signatures ClamAV hors ligne (voir `docs/phase-6.md`).
+- Domaine et certificat TLS réels, première restauration complète (voir `docs/mise-en-service.md`).
 - Chronométrer l'installation sur un serveur réellement vierge (ENF-10, objectif : moins d'une heure) ; en laboratoire avec cache Docker : 26 s.

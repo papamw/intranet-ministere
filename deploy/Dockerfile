@@ -55,5 +55,6 @@ RUN npm run build -w @intranet/web
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS web
 COPY deploy/nginx/nginx.conf /etc/nginx/conf.d/default.conf
+COPY deploy/nginx/intranet.conf /etc/nginx/snippets/intranet.conf
 COPY --from=web-build /app/apps/web/dist /usr/share/nginx/html
-EXPOSE 8080
+EXPOSE 8080 8081 8443

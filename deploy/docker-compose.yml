@@ -33,11 +33,14 @@ services:
       db: { condition: service_healthy }
 
   # Antivirus (EF-34) : réseau interne seulement, aucun port publié (ES-12). Mise à jour des signatures sans
-  # accès externe : à décider avant la phase 6 (miroir interne ou import manuel, voir docs/files.md).
+  # accès externe : import manuel des signatures (deploy/scripts/clamav-import.sh, docs/mise-en-service.md).
   clamd:
     image: clamav/clamav:1.4
     restart: unless-stopped
     logging: *logging
+    environment:
+      # true sur un serveur sans accès à Internet : les signatures s'importent à la main (deploy/scripts/clamav-import.sh).
+      CLAMAV_NO_FRESHCLAMD: ${CLAMAV_NO_FRESHCLAMD:-false}
     volumes:
       - clamdb:/var/lib/clamav
 
