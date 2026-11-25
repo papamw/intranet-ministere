@@ -60,8 +60,14 @@ crontab -e
 0 2 * * *  cd /opt/intranet && BACKUP_COPY=/mnt/secours deploy/scripts/backup.sh >> backups/backup.log 2>&1
 ```
 
-Lancer une première sauvegarde à la main, puis **rejouer une restauration complète sur un serveur de test avant
-d'ouvrir** (`docs/operations.md`) :
+Lancer une première sauvegarde à la main. **Avant d'ouvrir, jouer le test de restauration complet**, qui s'exécute sur
+une pile jetable (sans toucher à la production) et dit « RESTAURATION VÉRIFIÉE » ou échoue :
+
+```bash
+deploy/scripts/test-restore.sh
+```
+
+Puis, pour restaurer une vraie sauvegarde (`docs/operations.md`) :
 
 ```bash
 deploy/scripts/backup.sh

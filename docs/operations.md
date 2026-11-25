@@ -28,6 +28,9 @@ arrête l'API, recrée la base, la recharge, remplace les fichiers déposés, pu
 2. Supprimer l'agent et le fichier ; lancer la restauration.
 3. Vérifier `GET /api/health`, que l'agent se connecte et que le fichier se télécharge.
 
+**Test automatisé** : `deploy/scripts/test-restore.sh` joue tout le cycle sur une pile jetable (marqueurs, sauvegarde,
+perte, restauration, vérification de la base, des fichiers et de l'API).
+
 **État (11/11/2026)** : la sauvegarde a été exécutée et vérifiée sur la pile Docker (base restaurable : 64 tables
 listées par `pg_restore -l`, fichiers présents dans l'archive, second support copié). **La restauration complète n'a
 pas encore été jouée** : à faire par la DSSI lors de la recette (point 5 de la section 11).
