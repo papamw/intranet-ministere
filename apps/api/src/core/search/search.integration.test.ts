@@ -258,6 +258,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Recherche globale (EF-04, ES-03)', () => {
       'applications',
       'directory', // l'Annuaire répond aux agents ; aucun agent ne porte ce mot
       'support', // les demandes d'assistance : un agent ne trouve que les siennes ; aucune ne porte ce mot
+      'training', // le catalogue des formations ; aucune ne porte ce mot
     ]);
     expect(body.total).toBe(2 + 3 + 1 + 1);
   });

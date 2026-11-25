@@ -1,0 +1,71 @@
+// Tables du module « training » : toutes préfixées `training_` (AD-03).
+//
+// Les références vers le noyau (inscrit) sont de simples identifiants, sans relation Prisma (EM-01). Les contraintes
+// de cohérence (capacité, dates, statuts) sont des CHECK écrits à la main dans la migration `training_module`.
+
+/// Formation du catalogue (FOR-01).
+model TrainingCourse {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  description String
+  /// Public visé (texte libre).
+  audience    String   @default("")
+  /// Durée annoncée (texte libre : « 2 jours »).
+  duration    String   @default("")
+  /// `onsite` (présentiel) ou `remote` (à distance).
+  mode        String   @default("onsite")
+  location    String   @default("")
+  instructor  String   @default("")
+  theme       String   @default("")
+  /// Une formation retirée n'est plus proposée mais garde son historique.
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  sessions TrainingSession[]
+
+  @@index([theme])
+  @@map("training_courses")
+}
+
+/// Session d'une formation (FOR-02). Le statut affiché (ouverte, complète, terminée, annulée) est calculé.
+model TrainingSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  courseId       String    @map("course_id") @db.Uuid
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz(6)
+  capacity       Int
+  /// Date limite d'inscription et de désinscription.
+  deadline       DateTime  @db.Timestamptz(6)
+  cancelled      Boolean   @default(false)
+  /// Rappel de la veille envoyé (une seule fois par session).
+  reminderSentAt DateTime? @map("reminder_sent_at") @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  course      TrainingCourse       @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollments TrainingEnrollment[]
+
+  @@index([courseId, startsAt])
+  @@index([startsAt])
+  @@map("training_sessions")
+}
+
+/// Inscription d'un agent à une session (FOR-03). Statuts : `enrolled`, `waitlist`, `cancelled`, `present`, `absent`.
+model TrainingEnrollment {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  status    String
+  /// Date d'entrée dans la file : ordre de la liste d'attente (le plus ancien est promu en premier).
+  queuedAt  DateTime @default(now()) @map("queued_at") @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  session TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, userId])
+  @@index([userId, status])
+  @@index([sessionId, status, queuedAt])
+  @@map("training_enrollments")
+}

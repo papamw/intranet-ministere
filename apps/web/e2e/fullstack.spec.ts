@@ -49,7 +49,7 @@ test('le mot de passe provisoire doit être changé avant d’accéder à l’in
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 });
 
-test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support, les Salles et la Documentation actifs, 3 emplacements « bientôt disponible » en haut et Contacts utiles en bas à droite', async ({
+test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support, les Salles, les Formations et la Documentation actifs, 2 emplacements « bientôt disponible » en haut et Contacts utiles en bas à droite', async ({
   page,
 }) => {
   await page.goto('/connexion');
@@ -70,7 +70,7 @@ test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support, les
   await expect(last).toContainText('Contacts utiles');
   await expect(last).toHaveAttribute('aria-disabled', 'true');
   const top = page.getByTestId('row-top').locator('[aria-disabled="true"]');
-  await expect(top).toHaveCount(3);
+  await expect(top).toHaveCount(2);
   await expect(page.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
   await page
     .getByTestId('row-top')
@@ -197,8 +197,8 @@ test('administration : créer un utilisateur depuis l’interface ; il doit chan
     'Outils informatiques',
     'Applications DSSI',
   ]);
-  // Restent désactivés pour lui, en haut : Formations, Assistant et Médiathèque ; l'Annuaire, le Support, les Salles et la Documentation sont actifs.
-  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(3);
+  // Restent désactivés pour lui, en haut : Assistant et Médiathèque ; l'Annuaire, le Support, les Salles, les Formations et la Documentation sont actifs.
+  await expect(agent.getByTestId('row-top').locator('[aria-disabled="true"]')).toHaveCount(2);
   await expect(
     agent.getByTestId('row-top').getByRole('link', { name: /Réservation de salles/ }),
   ).toBeVisible();
@@ -1315,6 +1315,71 @@ test('salles — un gestionnaire crée une salle ; un agent réserve ; un autre 
 
   await booker.context.close();
   await rival.context.close();
+});
+
+test('formations — le responsable publie une formation et une session ; deux agents s’inscrivent ; la liste d’attente avance à la désinscription', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const first = await openSession(page, browser, { roles: ['agent'], first: 'Premier' });
+  const second = await openSession(page, browser, { roles: ['agent'], first: 'Second' });
+  const stamp = Date.now();
+  const title = `Excel avancé ${stamp}`;
+  const day = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
+  const deadline = new Date(Date.now() + 15 * 86_400_000).toISOString().slice(0, 16);
+
+  // 1. L'administrateur (responsable) crée la formation puis une session d'une place, par l'interface.
+  await page.goto('/formations/nouvelle');
+  await page.getByLabel('Titre').fill(title);
+  await page.getByLabel('Description').fill('Tableaux croisés dynamiques et formules.');
+  await page.getByLabel('Thème').fill('Bureautique');
+  await page.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  const form = page.getByRole('form', { name: 'Ajouter une session' });
+  await form.getByLabel('Début (heure de Dakar)').fill(`${day}T09:00`);
+  await form.getByLabel('Fin').fill(`${day}T17:00`);
+  await form.getByLabel('Date limite d’inscription').fill(deadline);
+  await form.getByLabel('Capacité').fill('1');
+  await form.getByRole('button', { name: 'Ajouter une session' }).click();
+  await expect(page.getByText('0 / 1 places')).toBeVisible();
+
+  // 2. Le premier agent trouve la formation au catalogue et s'inscrit ; le second va en liste d'attente.
+  await first.page.goto('/formations?q=' + encodeURIComponent(title));
+  await first.page.getByRole('link', { name: title }).click();
+  await first.page.getByRole('button', { name: /S’inscrire à la session/ }).click();
+  await expect(first.page.getByText('Vous êtes inscrit')).toBeVisible();
+  await second.page.goto('/formations?q=' + encodeURIComponent(title));
+  await second.page.getByRole('link', { name: title }).click();
+  await second.page.getByRole('button', { name: /Rejoindre la liste d’attente/ }).click();
+  await expect(second.page.getByText('Liste d’attente : position 1')).toBeVisible();
+
+  // 3. Le premier se désinscrit : le second obtient la place, et en est notifié.
+  await first.page.getByRole('button', { name: /Se désinscrire/ }).click();
+  await second.page.reload();
+  await expect(second.page.getByText('Vous êtes inscrit')).toBeVisible();
+  const notes = await (await second.page.request.get('/api/notifications')).json();
+  expect(JSON.stringify(notes)).toContain('Une place s’est libérée');
+
+  // 4. Le responsable voit l'inscrit et peut exporter la liste.
+  await page.reload();
+  await page.getByRole('link', { name: /Voir les inscrits de la session/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Inscrits' })).toBeVisible();
+  await expect(page.getByRole('row', { name: /Second/ })).toBeVisible();
+  const csv = await page.request.get(
+    page
+      .url()
+      .replace(/.*\/sessions\//, '/api/training/sessions/')
+      .replace('/inscrits', '/export'),
+  );
+  expect(csv.status()).toBe(200);
+  expect(await csv.text()).toContain('Second');
+
+  await first.context.close();
+  await second.context.close();
 });
 
 test('la déconnexion ferme la session côté serveur', async ({ page }) => {

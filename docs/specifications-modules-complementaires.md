@@ -1,6 +1,6 @@
 # Support informatique, Réservation de salles, Formations — propositions de spécification
 
-> **Statut : Support réalisé (v0.2.0, voir `docs/support.md`) avec les valeurs par défaut de cette proposition ; Salles réalisé (priorités M, voir `docs/rooms.md`) ; Formations : PROPOSITION, à valider par la DSSI.** Le cahier des charges (section 5, rangée du haut) ne spécifie pas ces
+> **Statut : Support réalisé (v0.2.0, voir `docs/support.md`) avec les valeurs par défaut de cette proposition ; Salles (`docs/rooms.md`) et Formations (`docs/training.md`) réalisés (priorités M).** Le cahier des charges (section 5, rangée du haut) ne spécifie pas ces
 > trois modules : « leur spécification fera l'objet d'un cahier des charges séparé après la version 1 ». Ce document est
 > ce cahier des charges, en version courte. **Aucun code n'est écrit tant qu'il n'est pas validé** (consigne : ne pas
 > inventer une exigence). Les numéros d'exigence (SUP, SAL, FOR) sont provisoires.

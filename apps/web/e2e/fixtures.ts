@@ -37,6 +37,8 @@ const PERMISSIONS = [
   'rooms.read',
   'rooms.book',
   'rooms.manage',
+  'training.read',
+  'training.manage',
 ];
 
 const DOC_TEXT = {
@@ -398,6 +400,101 @@ export async function mockApi(
       case 'GET /support/assignees':
         return route.fulfill(
           json(200, { items: [{ id: 'u-1', firstName: 'Awa', lastName: 'Diop' }] }),
+        );
+      case 'GET /training/courses': {
+        return route.fulfill(
+          json(200, {
+            total: 1,
+            page: 1,
+            pageSize: 20,
+            themes: ['Bureautique'],
+            items: [
+              {
+                id: 'c1',
+                title: 'Excel avancé',
+                description: 'Tableaux croisés dynamiques et formules.',
+                audience: 'Agents',
+                duration: '2 jours',
+                mode: 'onsite',
+                location: 'Salle Baobab',
+                instructor: 'M. Ndiaye',
+                theme: 'Bureautique',
+                active: true,
+                nextSession: '2030-03-04T09:00:00.000Z',
+              },
+            ],
+          }),
+        );
+      }
+      case 'GET /training/courses/c1':
+        return route.fulfill(
+          json(200, {
+            id: 'c1',
+            title: 'Excel avancé',
+            description: 'Tableaux croisés dynamiques et formules.',
+            audience: 'Agents',
+            duration: '2 jours',
+            mode: 'onsite',
+            location: 'Salle Baobab',
+            instructor: 'M. Ndiaye',
+            theme: 'Bureautique',
+            active: true,
+            sessions: [
+              {
+                id: 's1',
+                startsAt: '2030-03-04T09:00:00.000Z',
+                endsAt: '2030-03-04T17:00:00.000Z',
+                deadline: '2030-03-01T09:00:00.000Z',
+                capacity: 10,
+                taken: 4,
+                waiting: 0,
+                state: 'open',
+                mine: null,
+              },
+              {
+                id: 's2',
+                startsAt: '2030-04-04T09:00:00.000Z',
+                endsAt: '2030-04-04T17:00:00.000Z',
+                deadline: '2030-04-01T09:00:00.000Z',
+                capacity: 5,
+                taken: 5,
+                waiting: 2,
+                state: 'full',
+                mine: { status: 'waitlist', position: 2 },
+              },
+            ],
+          }),
+        );
+      case 'GET /training/sessions/s1/enrollments':
+        return route.fulfill(
+          json(200, {
+            session: {
+              id: 's1',
+              course: 'Excel avancé',
+              startsAt: '2020-03-04T09:00:00.000Z',
+              endsAt: '2020-03-04T17:00:00.000Z',
+              capacity: 10,
+              started: true,
+            },
+            items: [
+              {
+                userId: 'u1',
+                firstName: 'Awa',
+                lastName: 'DIOP',
+                email: 'awa@example.test',
+                department: 'DSSI',
+                status: 'enrolled',
+              },
+              {
+                userId: 'u2',
+                firstName: 'Moussa',
+                lastName: 'FALL',
+                email: 'moussa@example.test',
+                department: null,
+                status: 'waitlist',
+              },
+            ],
+          }),
         );
       case 'GET /rooms': {
         return route.fulfill(
