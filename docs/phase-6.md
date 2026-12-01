@@ -12,19 +12,19 @@
 | ES-07 en-têtes | HSTS, CSP complétée (`object-src`, `base-uri`, `form-action`) | `nginx -t` (syntaxe) ; HSTS ne joue que derrière HTTPS |
 | ES-12 conteneurs | revue : API, migration et Nginx sans root ; seul Nginx publie un port | lecture du `Dockerfile` et du compose |
 | ES-11 | `npm audit --audit-level=high` : 0 vulnérabilité élevée (35 faibles ou modérées) | exécuté |
-| ENF-04 sauvegarde | `backup.sh` (base + fichiers + somme de contrôle + second support + rétention) ; `restore.sh` | **sauvegarde exécutée sur la pile Docker**, dump listé par `pg_restore` (64 tables), archive de fichiers lue |
+| ENF-04 sauvegarde | `backup.sh` (base + fichiers + somme de contrôle + second support + rétention) ; `restore.sh` ; test automatisé `test-restore.sh` | **sauvegarde exécutée sur la pile Docker**, dump listé par `pg_restore` (64 tables), archive de fichiers lue ; **restauration complète réussie le 25/11/2026** sur une pile jetable (base, fichier déposé et API revenus), sur un poste de développement |
 | ENF-08 journaux | API et Nginx en JSON ; rotation par taille (Docker) | Nginx : syntaxe ; API : typecheck |
 | ENF-09 couverture | `npm run test:coverage -w @intranet/api` ; seuil 70 % sur le noyau | **noyau : 93,7 % des lignes, 91,7 % des instructions, 86,6 % des branches** |
 | EA-04 contrastes | 5,52:1 et 8,26:1 : conformes, sans ajustement | calcul (`docs/accessibilite.md`) |
 | ENF-01, ENF-02 charge | `scripts/load-test.mjs` (sans dépendance) : 100 agents simultanés, 10 pages chacun (8 appels par page) sur la pile Docker réelle | **p95 : 66 à 98 ms** pour l'API (seuil 300 ms), recherche p95 98 ms (seuil 1 s), connexion p95 120 ms, 0 erreur. Poste de développement (12 CPU, 8 Go), **base presque vide** : à refaire sur le serveur de préproduction avec des données réelles |
 | ES-09, ES-10 | journal d'audit : écriture seule par déclencheur PostgreSQL, aucune purge dans le code ; `.env` ignoré par git, seules des valeurs de test sont versionnées ; l'API refuse en production une `SESSION_SECRET` d'exemple (nouveau, testé) | lecture du code, test de configuration |
 | ENF-10 installation | clone neuf de la branche, procédure de `deploy/README.md` suivie à la lettre (`.env`, `up -d --build`, premier administrateur) | **26 s** jusqu'à une page servie et un administrateur créé, **avec le cache Docker déjà chaud** ; sans cache, ajouter le téléchargement des images et `npm ci` (quelques minutes). **Non mesuré sur un serveur réellement vierge** : à chronométrer par la DSSI (objectif : moins d'une heure) |
-| Parcours réel Docker | `npm run test:fullstack` (Nginx, API, PostgreSQL, Playwright) : menu avec l'Annuaire actif, parcours des phases 1 à 5 | **12 réussis sur 12** |
+| Parcours réel Docker | `npm run test:fullstack` (Nginx, API, PostgreSQL, Playwright) : menu, parcours des phases 1 à 5, Salles et Formations | **17 réussis sur 17** |
 | Mise en service | HTTPS (Nginx 8443, redirection 80, `docker-compose.tls.yml`), antivirus hors ligne (`clamav-import.sh`), contrôle préalable (`preflight.sh`), guide pas à pas `docs/mise-en-service.md` | **vérifié** sur une pile Docker réelle : HTTPS avec certificat auto-signé, cookie Secure, HSTS, redirection ; import de signatures dans un volume vide puis détection EICAR ; `preflight.sh` sans point bloquant |
 | Documentation | `deploy/README.md` (sauvegarde, mise à jour, module, TLS), `docs/operations.md`, `docs/security.md`, `docs/accessibilite.md`, `docs/recette.md` (grille des 43 EF obligatoires), `docs/guide-agent.md` (guide de l'agent, une page ; coordonnées du support à renseigner) | relecture |
 
-Suites : 415 tests d'intégration de l'API (3 ignorés), 147 tests de l'interface, 166 parcours Playwright (10 ignorés),
-lint, dépendances entre modules et typecheck sans erreur.
+Suites (dernier relevé) : 496 tests de l'API (3 ignorés), 184 tests de l'interface, 216 parcours Playwright, lint et
+typecheck sans erreur. Intégration continue de la PR verte sur le commit `ce834c4`.
 
 Correction au passage : le test de téléchargement d'un outil lisait le compteur avant son écriture (course, test seul).
 
@@ -49,12 +49,12 @@ Au passage, l'essai d'installation avec le fichier `.env.example` non modifié a
 d'une page en erreur serveur ; parcours réel (`fullstack.spec.ts`) d'une pièce jointe d'actualité, d'une version d'outil
 et d'un import CSV par l'interface ; installation en une commande (`deploy/scripts/install.sh`, voir `deploy/README.md`).
 
-**À valider :** `docs/specifications-modules-complementaires.md` (Support, Salles, Formations : proposition, aucun code
-tant qu'elle n'est pas validée).
+**Modules complémentaires** (`docs/specifications-modules-complementaires.md`) : Support réalisé ; Salles et Formations
+réalisés pour les priorités M (`docs/rooms.md`, `docs/training.md`). Les priorités S et C restent à faire.
 
 **Par la DSSI :**
-- **Rejouer la restauration complète** (`restore.sh` n'a pas été exécuté : il supprime des données ; voir
-  `docs/operations.md`).
+- **Rejouer la restauration sur le serveur cible** avant la mise en production (`deploy/scripts/test-restore.sh`, voir
+  `docs/operations.md`), puis chaque trimestre (ENF-04).
 - Parcours clavier et NVDA (`docs/accessibilite.md`), essai sur téléphone réel.
 - Fournir domaine et certificat TLS ; trancher : source des signatures ClamAV, comptes locaux ou annuaire AD/LDAP,
   second support de sauvegarde, seuils de limitation, champs de l'annuaire.

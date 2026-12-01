@@ -31,9 +31,10 @@ arrête l'API, recrée la base, la recharge, remplace les fichiers déposés, pu
 **Test automatisé** : `deploy/scripts/test-restore.sh` joue tout le cycle sur une pile jetable (marqueurs, sauvegarde,
 perte, restauration, vérification de la base, des fichiers et de l'API).
 
-**État (11/11/2026)** : la sauvegarde a été exécutée et vérifiée sur la pile Docker (base restaurable : 64 tables
-listées par `pg_restore -l`, fichiers présents dans l'archive, second support copié). **La restauration complète n'a
-pas encore été jouée** : à faire par la DSSI lors de la recette (point 5 de la section 11).
+**État (25/11/2026)** : la sauvegarde a été exécutée et vérifiée sur la pile Docker (base restaurable : 64 tables
+listées par `pg_restore -l`, fichiers présents dans l'archive, second support copié). La restauration complète a réussi
+avec `test-restore.sh` sur une pile jetable d'un poste de développement. **Elle reste à rejouer sur le serveur cible**
+par la DSSI avant la mise en production (point 5 de la section 11).
 
 ## Journaux (ENF-08)
 

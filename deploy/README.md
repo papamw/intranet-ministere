@@ -115,5 +115,5 @@ Vérifie secrets, HTTPS, en-têtes de sécurité, services, signatures antivirus
 
 ## Reste à faire
 
-- Domaine et certificat TLS réels, première restauration complète (voir `docs/mise-en-service.md`).
+- Domaine et certificat TLS réels, test de restauration sur le serveur cible (voir `docs/mise-en-service.md`).
 - Chronométrer l'installation sur un serveur réellement vierge (ENF-10, objectif : moins d'une heure) ; en laboratoire avec cache Docker : 26 s.
