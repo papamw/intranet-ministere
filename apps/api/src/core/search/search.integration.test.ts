@@ -253,6 +253,7 @@ describe.skipIf(!TEST_DATABASE_URL)('Recherche globale (EF-04, ES-03)', () => {
     expect(body.groups.map((g) => g.type)).toEqual([
       'news',
       'documentation', // les textes publiés ; aucun ne porte ce mot
+      'statistics', // les publications ; aucune ne porte ce mot
       'documents',
       'tools',
       'applications',

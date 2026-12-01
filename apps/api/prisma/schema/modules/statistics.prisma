@@ -1,0 +1,45 @@
+// Tables du module « statistics » : toutes préfixées `statistics_` (AD-03).
+//
+// Les références vers le noyau (auteur, agent, fichier stocké) sont de simples identifiants, sans relation Prisma :
+// une relation exigerait un champ inverse dans le modèle du noyau, qui citerait alors le module (EM-01).
+
+enum StatisticsStatus {
+  draft
+  published
+}
+
+/// Publication de la branche statistiques.
+model StatisticsPublication {
+  id            String           @id @default(uuid()) @db.Uuid
+  title         String
+  /// `report`, `yearbook`, `bulletin`, `table`, `note`, `other`.
+  kind          String
+  summary       String
+  /// Année de référence des données, facultative.
+  year          Int?
+  status        StatisticsStatus @default(draft)
+  /// Fichier stocké du noyau (identifiant simple, sans relation : AD-03).
+  storedFileId  String?          @unique @map("stored_file_id") @db.Uuid
+  fileName      String?          @map("file_name")
+  fileExtension String?          @map("file_extension")
+  fileSize      BigInt?          @map("file_size")
+  scanStatus    String?          @map("scan_status")
+  downloads     Int              @default(0)
+  createdById   String           @map("created_by_id") @db.Uuid
+  publishedAt   DateTime?        @map("published_at") @db.Timestamptz(6)
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([status, year(sort: Desc)])
+  @@index([kind])
+  @@map("statistics_publications")
+}
+
+/// Agent désigné par l'administrateur pour publier les statistiques.
+model StatisticsManager {
+  userId    String   @id @map("user_id") @db.Uuid
+  addedById String   @map("added_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("statistics_managers")
+}

@@ -15,7 +15,7 @@ test.describe('gabarit — ordinateur', () => {
     const bottom = page.getByTestId('row-bottom').locator('a, span[aria-disabled]');
     const top = page.getByTestId('row-top').locator('a, span[aria-disabled]');
     await expect(bottom).toHaveCount(7);
-    await expect(top).toHaveCount(7);
+    await expect(top).toHaveCount(8);
 
     const rects = async (l: typeof bottom) =>
       l.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
@@ -82,6 +82,17 @@ test.describe('gabarit — ordinateur', () => {
     await page.goto('/');
     await expect(page.getByTestId('tabs')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+    // Les onglets resserrés tiennent dans la page, sans libellé coupé.
+    const tabs = page.getByTestId('tabs').locator('a, span[aria-disabled]');
+    const overflowing = await tabs.evaluateAll((els) =>
+      els
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          return e.scrollWidth > e.clientWidth || r.left < 0 || r.right > window.innerWidth;
+        })
+        .map((e) => e.textContent),
+    );
+    expect(overflowing).toEqual([]);
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(page.getByTestId('tabs')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();

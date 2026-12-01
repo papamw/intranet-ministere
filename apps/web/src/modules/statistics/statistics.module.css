@@ -1,0 +1,136 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.subtitle {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 16px;
+}
+.subnav,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.subnav a,
+.filters a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hauteur-cible);
+  padding: 0 16px;
+  border-radius: var(--rayon-bouton);
+  border: 1px solid var(--bordure-champ);
+  background: var(--verre-fond, var(--blanc));
+  -webkit-backdrop-filter: var(--verre-flou, none);
+  backdrop-filter: var(--verre-flou, none);
+  color: var(--texte);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.subnav a:hover,
+.filters a:hover {
+  background: var(--fond-vert-pale);
+}
+.subnav a[aria-current='page'],
+.filters a[aria-current='true'] {
+  background: var(--vert-principal);
+  border-color: var(--vert-principal);
+  color: var(--blanc);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.item {
+  display: grid;
+  gap: 4px 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--bordure);
+  border-radius: var(--rayon-carte);
+  background: var(--verre-fond, var(--blanc));
+  -webkit-backdrop-filter: var(--verre-flou, none);
+  backdrop-filter: var(--verre-flou, none);
+  color: var(--texte);
+  text-decoration: none;
+}
+.item:hover {
+  background: var(--fond-vert-pale);
+  color: var(--texte);
+}
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.itemTitle {
+  font-weight: 600;
+}
+.meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px 24px;
+  margin: 0;
+}
+.meta dt {
+  font-size: 13px;
+  color: var(--texte-secondaire);
+}
+.meta dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+.summary {
+  margin: 0;
+  white-space: pre-wrap;
+}
+.searchRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.searchRow > * {
+  flex: 1 1 200px;
+}
+.searchRow > button {
+  flex: 0 0 auto;
+}
+.draft {
+  background: var(--fond-erreur);
+  color: var(--erreur);
+}
+.links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}

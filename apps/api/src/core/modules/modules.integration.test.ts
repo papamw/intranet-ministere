@@ -84,6 +84,7 @@ describe('contrat du manifeste (EM-05, EM-06)', () => {
       'media',
       'news',
       'rooms',
+      'statistics',
       'support',
       'tools',
       'training',
@@ -222,6 +223,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
             'media',
             'contacts',
             'documentation',
+            'statistics',
           ]),
         );
         expect(idsOf).not.toContain('admin');
@@ -248,7 +250,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
         });
       });
 
-      it('les onglets sont ordonnés comme dans la maquette : 7 en bas, 7 en haut', async () => {
+      it('les onglets sont ordonnés comme dans la maquette : 7 en bas, 8 en haut', async () => {
         const items = await menu(['agent', 'admin']);
         const of = (row: string) => items.filter((i) => i.row === row).map((i) => i.id);
         expect(of('main')).toEqual([
@@ -267,6 +269,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
           'training',
           'assistant',
           'media',
+          'statistics',
           'documentation',
         ]);
       });

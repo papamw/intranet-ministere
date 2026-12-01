@@ -19,12 +19,12 @@
 | ENF-01, ENF-02 charge | `scripts/load-test.mjs` (sans dépendance) : 100 agents simultanés, 10 pages chacun (8 appels par page) sur la pile Docker réelle | **p95 : 66 à 98 ms** pour l'API (seuil 300 ms), recherche p95 98 ms (seuil 1 s), connexion p95 120 ms, 0 erreur. Poste de développement (12 CPU, 8 Go), **base presque vide** : à refaire sur le serveur de préproduction avec des données réelles |
 | ES-09, ES-10 | journal d'audit : écriture seule par déclencheur PostgreSQL, aucune purge dans le code ; `.env` ignoré par git, seules des valeurs de test sont versionnées ; l'API refuse en production une `SESSION_SECRET` d'exemple (nouveau, testé) | lecture du code, test de configuration |
 | ENF-10 installation | clone neuf de la branche, procédure de `deploy/README.md` suivie à la lettre (`.env`, `up -d --build`, premier administrateur) | **26 s** jusqu'à une page servie et un administrateur créé, **avec le cache Docker déjà chaud** ; sans cache, ajouter le téléchargement des images et `npm ci` (quelques minutes). **Non mesuré sur un serveur réellement vierge** : à chronométrer par la DSSI (objectif : moins d'une heure) |
-| Parcours réel Docker | `npm run test:fullstack` (Nginx, API, PostgreSQL, Playwright) : menu, parcours des phases 1 à 5, Salles et Formations | **17 réussis sur 17** |
+| Parcours réel Docker | `npm run test:fullstack` (Nginx, API, PostgreSQL, Playwright) : menu, parcours des phases 1 à 5, Salles et Formations | **18 réussis sur 18** |
 | Mise en service | HTTPS (Nginx 8443, redirection 80, `docker-compose.tls.yml`), antivirus hors ligne (`clamav-import.sh`), contrôle préalable (`preflight.sh`), guide pas à pas `docs/mise-en-service.md` | **vérifié** sur une pile Docker réelle : HTTPS avec certificat auto-signé, cookie Secure, HSTS, redirection ; import de signatures dans un volume vide puis détection EICAR ; `preflight.sh` sans point bloquant |
 | Documentation | `deploy/README.md` (sauvegarde, mise à jour, module, TLS), `docs/operations.md`, `docs/security.md`, `docs/accessibilite.md`, `docs/recette.md` (grille des 43 EF obligatoires), `docs/guide-agent.md` (guide de l'agent, une page ; coordonnées du support à renseigner) | relecture |
 
-Suites (dernier relevé) : 496 tests de l'API (3 ignorés), 184 tests de l'interface, 216 parcours Playwright, lint et
-typecheck sans erreur. Intégration continue de la PR verte sur le commit `ce834c4`.
+Suites (01/12/2026, avec le module Statistiques) : 510 tests de l'API (3 ignorés), 187 tests de l'interface,
+228 parcours Playwright (12 ignorés), parcours réel Docker 18 sur 18, typecheck et dépendances entre modules sans erreur.
 
 Correction au passage : le test de téléchargement d'un outil lisait le compteur avant son écriture (course, test seul).
 
@@ -51,6 +51,7 @@ et d'un import CSV par l'interface ; installation en une commande (`deploy/scrip
 
 **Modules complémentaires** (`docs/specifications-modules-complementaires.md`) : Support réalisé ; Salles et Formations
 réalisés pour les priorités M (`docs/rooms.md`, `docs/training.md`). Les priorités S et C restent à faire.
+Module **Statistiques** ajouté ensuite à la demande du porteur du projet (`docs/statistics.md`).
 
 **Par la DSSI :**
 - **Rejouer la restauration sur le serveur cible** avant la mise en production (`deploy/scripts/test-restore.sh`, voir

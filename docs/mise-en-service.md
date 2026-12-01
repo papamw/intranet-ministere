@@ -87,7 +87,8 @@ sauvegarde récente.
    mise à jour garde l'état précédent** (Salles, Formations, Support peuvent être encore « bientôt disponibles »).
 5. Créer les espaces documentaires et les rôles particuliers (responsable de formation, gestionnaire de salles :
    permissions `training.manage`, `rooms.manage`) dans **Administration > Rôles**.
-6. Support : décider qui est technicien (`support.manage`) ; renseigner les coordonnées du support dans
+6. Statistiques : désigner les agents de la branche dans **Statistiques > Responsables** (`docs/statistics.md`).
+7. Support : décider qui est technicien (`support.manage`) ; renseigner les coordonnées du support dans
    `docs/guide-agent.md`.
 
 ## 6. Contrôle avant ouverture

@@ -32,6 +32,8 @@ const PERMISSIONS = [
   'directory.read',
   'support.create',
   'support.manage',
+  'statistics.read',
+  'statistics.manage',
   'documentation.read',
   'documentation.manage',
   'rooms.read',
@@ -40,6 +42,25 @@ const PERMISSIONS = [
   'training.read',
   'training.manage',
 ];
+
+const STAT = {
+  id: 's1',
+  title: 'Trafic routier 2025',
+  kind: 'report',
+  summary: 'Comptages et évolution du trafic sur le réseau classé.',
+  year: 2025,
+  status: 'published',
+  publishedAt: '2026-03-01T09:00:00.000Z',
+  updatedAt: '2026-03-01T09:00:00.000Z',
+  file: { name: 'trafic-2025.xlsx', extension: 'xlsx', size: 20480, scanStatus: 'clean' },
+};
+const STAT_MANAGER = {
+  id: 'u-2',
+  firstName: 'Moussa',
+  lastName: 'Fall',
+  employeeNumber: 'A-002',
+  department: 'Direction des routes',
+};
 
 const DOC_TEXT = {
   id: 'd1',
@@ -385,6 +406,16 @@ export async function mockApi(
             pageSize: 25,
           }),
         );
+      case 'GET /statistics/me':
+        return route.fulfill(json(200, { manage: true, administer: true }));
+      case 'GET /statistics/publications':
+        return route.fulfill(json(200, { items: [STAT], total: 1, page: 1, pageSize: 10 }));
+      case 'GET /statistics/years':
+        return route.fulfill(json(200, { items: [2025] }));
+      case 'GET /statistics/publications/s1':
+        return route.fulfill(json(200, { ...STAT, downloads: 3, abilities: { manage: true } }));
+      case 'GET /statistics/managers':
+        return route.fulfill(json(200, { items: [STAT_MANAGER] }));
       case 'GET /documentation/texts':
         return route.fulfill(json(200, { items: [DOC_TEXT], total: 1, page: 1, pageSize: 10 }));
       case 'GET /documentation/years':

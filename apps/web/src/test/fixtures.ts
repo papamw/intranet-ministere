@@ -21,7 +21,7 @@ const item = (
 
 const soon = { enabled: false, comingSoon: true } as const;
 
-/** Menu tel que `GET /api/menu` le renvoie à un administrateur (14 modules). */
+/** Menu tel que `GET /api/menu` le renvoie à un administrateur (15 modules). */
 export const ADMIN_MENU: MenuItem[] = [
   item('home', 'Accueil', '/', 'main', 10, { core: true }),
   item('news', 'Actualités et annonces', '/actualites', 'main', 20),
@@ -36,6 +36,7 @@ export const ADMIN_MENU: MenuItem[] = [
   item('training', 'Formations', '/formations', 'complementary', 40),
   item('assistant', 'Assistant documentaire', '/assistant', 'complementary', 50, soon),
   item('media', 'Médiathèque', '/mediatheque', 'complementary', 60, soon),
+  item('statistics', 'Statistiques', '/statistiques', 'complementary', 70),
   item('documentation', 'Documentation', '/documentation', 'complementary', 80),
 ];
 

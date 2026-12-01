@@ -49,7 +49,7 @@ test('le mot de passe provisoire doit être changé avant d’accéder à l’in
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
 });
 
-test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support, les Salles, les Formations et la Documentation actifs, 2 emplacements « bientôt disponible » en haut et Contacts utiles en bas à droite', async ({
+test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support, les Salles, les Formations, les Statistiques et la Documentation actifs, 2 emplacements « bientôt disponible » en haut et Contacts utiles en bas à droite', async ({
   page,
 }) => {
   await page.goto('/connexion');
@@ -72,6 +72,9 @@ test('le menu vient de l’API : 6 onglets en bas, l’Annuaire, le Support, les
   const top = page.getByTestId('row-top').locator('[aria-disabled="true"]');
   await expect(top).toHaveCount(2);
   await expect(page.getByTestId('row-top').getByRole('link', { name: /Support/ })).toBeVisible();
+  await expect(
+    page.getByTestId('row-top').getByRole('link', { name: 'Statistiques' }),
+  ).toBeVisible();
   await page
     .getByTestId('row-top')
     .getByRole('link', { name: /Annuaire/ })
@@ -1025,6 +1028,66 @@ test('documentation — un texte se publie avec son fichier analysé ; un agent 
     ]),
   );
   await Promise.all([editor, reader].map((x) => x.context.close()));
+});
+
+test('statistiques — un agent désigné publie avec un fichier analysé ; un visiteur le télécharge', async ({
+  page,
+  browser,
+}) => {
+  test.setTimeout(240_000);
+  await page.goto('/connexion');
+  await signIn(page, FINAL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Bonjour, /);
+  const stamp = Date.now();
+  const first = `Statisticien${stamp % 100000}`;
+  const statistician = await openSession(page, browser, { roles: ['agent'], first });
+  const title = `Trafic routier ${stamp}`;
+
+  // 1. Avant désignation, l'agent n'a aucun accès à la gestion.
+  await statistician.page.goto('/statistiques');
+  await expect(statistician.page.getByRole('heading', { level: 1 })).toHaveText('Statistiques');
+  await expect(statistician.page.getByRole('link', { name: 'Nouvelle publication' })).toHaveCount(
+    0,
+  );
+
+  // 2. L'administrateur le désigne depuis l'onglet.
+  await page.goto('/statistiques/responsables');
+  await page.getByLabel('Nom ou matricule').fill(first);
+  await page.getByRole('button', { name: 'Chercher' }).click();
+  await page.getByRole('button', { name: new RegExp(`^Désigner : ${first}`) }).click();
+  await expect(page.getByText('est désormais responsable des statistiques.')).toBeVisible();
+
+  // 3. Il publie avec un vrai fichier, après l'analyse du vrai ClamAV.
+  const own = statistician.page;
+  await own.goto('/statistiques/nouvelle');
+  await own.getByLabel('Titre').fill(title);
+  await own.getByLabel('Année de référence').fill('2025');
+  await own.getByLabel('Résumé').fill('Comptages du réseau routier classé.');
+  await own.getByLabel('Fichier', { exact: true }).setInputFiles({
+    name: `trafic-${stamp}.pdf`,
+    mimeType: 'application/pdf',
+    buffer: PDF,
+  });
+  await own.getByRole('button', { name: 'Enregistrer' }).click();
+  await expect(own.getByRole('heading', { level: 1 })).toHaveText(title);
+  const publicationId = own.url().split('/').pop()!;
+  await expect(async () => {
+    await own.reload();
+    await expect(own.getByText(/— Analysé/)).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 150_000, intervals: [3_000] });
+  await own.getByRole('button', { name: 'Publier' }).click();
+  await expect(own.getByText('Publication mise en ligne.')).toBeVisible();
+
+  // 4. Un visiteur la trouve et télécharge le fichier.
+  const anonymous = await browser.newContext({ baseURL: process.env.FULLSTACK_URL });
+  const visitor = await anonymous.newPage();
+  await visitor.goto(`/statistiques/${publicationId}`);
+  await expect(visitor.getByRole('heading', { level: 1 })).toHaveText(title);
+  await expect(visitor.getByRole('heading', { name: 'Gestion' })).toHaveCount(0);
+  const dl = await visitor.request.get(`/api/statistics/publications/${publicationId}/file`);
+  expect(dl.status()).toBe(200);
+  expect(Buffer.from(await dl.body()).equals(PDF)).toBe(true);
+  await Promise.all([anonymous.close(), statistician.context.close()]);
 });
 
 test('support — une demande suit son cycle ; un agent ne voit pas celle d’un autre ; un fichier infecté est mis en quarantaine', async ({

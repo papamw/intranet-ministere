@@ -13,13 +13,13 @@ function setup(path = '/') {
 }
 
 describe('TopBar', () => {
-  it('affiche 6 onglets actifs en bas (dont Administration), 7 en haut, avec les repères nommés', () => {
+  it('affiche 6 onglets actifs en bas (dont Administration), 8 en haut, avec les repères nommés', () => {
     setup();
     const principale = screen.getByRole('navigation', { name: 'Navigation principale' });
     const compl = screen.getByRole('navigation', { name: 'Modules complémentaires' });
     expect(within(principale).getAllByRole('link')).toHaveLength(6);
     expect(within(principale).getByRole('link', { name: 'Administration' })).toBeInTheDocument();
-    expect(compl.children).toHaveLength(7);
+    expect(compl.children).toHaveLength(8);
   });
 
   it('marque la page courante avec aria-current', () => {
