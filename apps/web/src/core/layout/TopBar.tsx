@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import logoUrl from '@intranet/design-tokens/logo.svg';
+import logoUrl from '@intranet/design-tokens/logo-mark.png';
 import { itemsOfRow, type NavItem } from '../nav/navItems';
 import { fr } from '../../i18n/fr';
 import { topRowOffset } from '../nav/brickOffset';
@@ -67,10 +67,10 @@ export function TopBar({ items, logoSrc }: { items: NavItem[]; logoSrc?: string 
   return (
     <header className={s.topbar}>
       <div className={s.brand}>
-        <img src={logoSrc ?? logoUrl} alt="" width={44} height={44} />
+        <img className={s.logo} src={logoSrc ?? logoUrl} alt="" width={56} height={44} />
         <div className={s.brandText}>
           <span className={s.brandTitle}>Intranet</span>
-          <span className={s.brandSub}>Infrastructures, Transports Terrestres et Aériens</span>
+          <span className={s.brandSub}>{fr.ministry}</span>
         </div>
       </div>
 

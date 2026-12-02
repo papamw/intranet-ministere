@@ -1,7 +1,8 @@
 /** Textes de l'interface (ENF-07) : isolés ici pour pouvoir ajouter une langue (le wolof, par exemple). */
 export const fr = {
   appName: 'Intranet',
-  ministry: 'Infrastructures, Transports Terrestres et Aériens',
+  ministry: 'Ministère des Infrastructures',
+  logoAlt: 'Logo du Ministère des Infrastructures',
   loading: 'Chargement…',
   errors: {
     generic: 'Une erreur est survenue. Réessayez dans un instant.',

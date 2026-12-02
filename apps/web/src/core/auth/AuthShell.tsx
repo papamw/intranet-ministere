@@ -1,5 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react';
-import logoUrl from '@intranet/design-tokens/logo.svg';
+import logoUrl from '@intranet/design-tokens/logo.png';
+import markUrl from '@intranet/design-tokens/logo-mark.png';
 import { fr } from '../../i18n/fr';
 import s from './AuthShell.module.css';
 
@@ -22,7 +23,7 @@ export function AuthShell({
         Aller au contenu
       </a>
       <header className={s.bar}>
-        <img src={logoUrl} alt="" width={44} height={44} />
+        <img className={s.logo} src={markUrl} alt="" width={56} height={44} />
         <div className={s.brandText}>
           <span className={s.brandTitle}>{fr.appName}</span>
           <span className={s.brandSub}>{fr.ministry}</span>
@@ -30,6 +31,7 @@ export function AuthShell({
       </header>
       <main id="contenu" className={s.main} tabIndex={-1}>
         <div className={s.card}>
+          <img className={s.fullLogo} src={logoUrl} alt={fr.logoAlt} width={120} height={123} />
           <h1 className={s.title}>{title}</h1>
           {intro && <p className={s.intro}>{intro}</p>}
           {children}
