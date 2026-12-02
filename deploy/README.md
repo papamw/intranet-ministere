@@ -20,8 +20,8 @@ docker compose -f deploy/docker-compose.dev.yml up
 
 ## Installation sur un serveur vierge, depuis le dépôt GitHub
 
-Seuls Git et Docker (24+, plugin Compose) sont requis sur le serveur. Le dépôt est privé : sur le serveur, s'authentifier
-auprès de GitHub (clé de déploiement en lecture seule ou jeton d'accès) avant le clone.
+Seuls Git et Docker (24+, plugin Compose) sont requis sur le serveur. Le dépôt GitHub est public : aucune authentification
+n'est nécessaire pour le cloner.
 
 ```bash
 git clone <url-du-depot> intranet && cd intranet

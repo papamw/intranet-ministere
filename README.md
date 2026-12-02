@@ -4,6 +4,8 @@ Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres 
 
 - `docs/cahier-des-charges.md` : cahier des charges complet (exigences, plan en 8 phases, recette).
 - `docs/maquette/` : maquette de référence (voir `LISEZMOI.md` dans ce dossier).
+- `docs/mise-en-service.md` : **guide pas à pas de mise en service** (installation depuis GitHub, HTTPS, antivirus hors ligne, sauvegardes, recette) ; `deploy/README.md` : installation, mise à jour, TLS ; `docs/operations.md` : sauvegarde, restauration, journaux ; `docs/security.md` ; `docs/accessibilite.md` ; `docs/recette.md` ; `docs/guide-agent.md` ; `docs/phase-6.md` : bilan de la phase 6.
+- `docs/rooms.md` : module Réservation de salles ; `docs/training.md` : module Formations ; `docs/statistics.md` : module Statistiques.
 - `docs/phase-3.md` : bilan de la phase 3 (partage de données, fichiers, antivirus) ; `docs/phase-3-plan.md` : plan et décisions.
 - `docs/phase-4.md` : bilan de la phase 4 (outils informatiques, applications DSSI) ; `docs/phase-4-plan.md` : plan et décisions ; `docs/tools-api.md` : routes des deux modules.
 - `docs/phase-5.md` : bilan de la phase 5 (recherche globale, import CSV, export du journal, paramètres, architecture) ; `docs/phase-5-plan.md` : plan et décisions ; `docs/search.md` : la recherche et comment l'étendre.
@@ -33,7 +35,20 @@ deploy/                 Docker Compose (dev et déploiement), Nginx, guide d'ins
 scripts/                contrôles automatiques des règles du projet
 ```
 
-## Démarrer
+## Installer sur un serveur depuis GitHub
+
+Le dépôt est public : aucune authentification n'est nécessaire pour le cloner. Seuls Git et Docker 24+ (plugin
+Compose 2.24+) sont requis.
+
+```bash
+git clone https://github.com/papamw/intranet-ministere.git intranet && cd intranet
+deploy/scripts/install.sh --admin <matricule> <courriel> <prénom> <nom> DSSI
+```
+
+Puis HTTPS, antivirus, sauvegardes et recette : `docs/mise-en-service.md`. Pour installer une version précise,
+`git checkout <étiquette>` avant `install.sh`.
+
+## Démarrer (développement)
 
 ```bash
 npm install
