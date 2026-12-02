@@ -37,8 +37,8 @@ scripts/                contrôles automatiques des règles du projet
 
 ## Installer sur un serveur depuis GitHub
 
-Le dépôt est privé : sur le serveur, s'authentifier auprès de GitHub (clé de déploiement en lecture seule ou jeton
-d'accès). Seuls Git et Docker 24+ (plugin Compose 2.24+) sont requis.
+Le dépôt est public : aucune authentification n'est nécessaire pour le cloner. Seuls Git et Docker 24+ (plugin
+Compose 2.24+) sont requis.
 
 ```bash
 git clone https://github.com/papamw/intranet-ministere.git intranet && cd intranet
