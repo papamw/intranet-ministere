@@ -27,7 +27,12 @@ import { USER_INCLUDE, pageOf, rethrowConflict, toUserDto } from './dto.js';
 
 const text = (max: number) => z.string().trim().min(1, 'Champ requis').max(max);
 const roleCodes = z
-  .array(z.string().regex(/^[a-z][a-z-]*$/))
+  .array(
+    z
+      .string()
+      .regex(/^[a-z][a-z-]*$/)
+      .refine((c) => c !== 'visitor', 'Le rôle visiteur ne s’attribue pas à un compte'),
+  )
   .min(1, 'Au moins un rôle')
   .max(10);
 

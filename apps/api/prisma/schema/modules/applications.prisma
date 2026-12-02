@@ -1,0 +1,62 @@
+// Tables du module « applications » : toutes préfixées `applications_` (AD-03).
+//
+// Les domaines (filtres de la page) sont les catégories du noyau (`categories`, kind `application`) ; les références
+// vers le noyau sont de simples identifiants, sans relation Prisma.
+
+/// Fiche d'application DSSI (EF-50 à EF-54).
+model ApplicationsApp {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  /// Pictogramme de la carte : 2 à 4 caractères.
+  abbreviation String
+  domainId     String   @map("domain_id") @db.Uuid
+  description  String
+  /// Service responsable (ex. « Direction des systèmes d'information »).
+  service      String
+  /// Adresse d'accès : http ou https, ouverte dans un nouvel onglet (EF-51).
+  url          String
+  /// Guide d'utilisation : adresse interne ou externe (EF-52).
+  guideUrl     String?  @map("guide_url")
+  /// production | test | maintenance (EF-53)
+  status       String   @default("production")
+  sortOrder    Int      @default(0) @map("sort_order")
+  /// Faux = masquée aux agents (EF-54).
+  visible      Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  usage ApplicationsUsage[]
+
+  @@unique([name])
+  @@index([domainId, sortOrder])
+  @@map("applications_apps")
+}
+
+/// Clics sur « Accéder à l'application », par jour (compteur d'usage, section 6).
+model ApplicationsUsage {
+  appId String          @map("app_id") @db.Uuid
+  day   DateTime        @db.Date
+  count Int             @default(0)
+  app   ApplicationsApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@id([appId, day])
+  @@map("applications_usage")
+}
+
+/// « Proposer une idée » (EF-55) : adressée à la DSSI, qui répond.
+model ApplicationsIdea {
+  id            String   @id @default(uuid()) @db.Uuid
+  authorId      String   @map("author_id") @db.Uuid
+  title         String
+  description   String
+  /// received | studying | accepted | refused
+  status        String   @default("received")
+  response      String?
+  respondedById String?  @map("responded_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([authorId, createdAt])
+  @@index([status, createdAt])
+  @@map("applications_ideas")
+}

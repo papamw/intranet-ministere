@@ -6,8 +6,11 @@ import type { NavItem } from './navItems';
 type MenuState =
   { status: 'loading' } | { status: 'ready'; items: NavItem[] } | { status: 'error' };
 
-/** Menu de l'utilisateur connecté, construit par l'API selon les modules activés et ses droits (EF-03). */
-export function useMenu() {
+/**
+ * Menu de l'utilisateur, construit par l'API selon les modules activés et ses droits (EF-03) ; celui du visiteur
+ * sans connexion (AD-11). `identity` change à la connexion et à la déconnexion : le menu est alors relu.
+ */
+export function useMenu(identity = '') {
   const [state, setState] = useState<MenuState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -20,7 +23,7 @@ export function useMenu() {
     return () => {
       cancelled = true;
     };
-  }, [attempt]);
+  }, [attempt, identity]);
 
   /** Nouvelle tentative après une erreur : repasse par l'état de chargement. */
   const retry = useCallback(() => {

@@ -1,0 +1,78 @@
+// Tables du module « tools » : toutes préfixées `tools_` (AD-03).
+//
+// Comme pour les autres modules, les références vers le noyau (catégorie, fichier stocké, utilisateur) sont de
+// simples identifiants, sans relation Prisma. Les catégories sont celles du noyau (`categories`, kind `tool`).
+
+/// Logiciel du catalogue (EF-40). Le « pack recommandé » (EF-43) est l'outil mis en avant : un seul à la fois.
+model ToolsTool {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  /// Pictogramme de la carte : 2 à 4 lettres.
+  abbreviation String
+  categoryId   String   @map("category_id") @db.Uuid
+  description  String
+  /// Windows, Linux, macOS…
+  platforms    String[]
+  featured     Boolean  @default(false)
+  /// Faux = retiré du catalogue (les versions et le journal sont conservés).
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  versions ToolsVersion[]
+  usage    ToolsUsage[]
+
+  @@unique([name])
+  @@index([categoryId])
+  @@map("tools_tools")
+}
+
+/// Une version = un fichier. L'empreinte est celle calculée par le serveur au dépôt (ES-06), jamais saisie.
+model ToolsVersion {
+  id           String    @id @default(uuid()) @db.Uuid
+  toolId       String    @map("tool_id") @db.Uuid
+  version      String
+  storedFileId String    @unique @map("stored_file_id") @db.Uuid
+  name         String
+  extension    String
+  sizeBytes    BigInt    @map("size_bytes")
+  sha256       String
+  /// Recopie de l'état d'analyse du noyau : seule une version saine est listée aux agents et servie.
+  scanStatus   String    @default("pending") @map("scan_status")
+  uploadedById String    @map("uploaded_by_id") @db.Uuid
+  publishedAt  DateTime  @default(now()) @map("published_at") @db.Timestamptz(6)
+  tool         ToolsTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([toolId, version])
+  @@index([toolId, publishedAt])
+  @@map("tools_versions")
+}
+
+/// Téléchargements par jour (compteur d'usage, section 6).
+model ToolsUsage {
+  toolId String    @map("tool_id") @db.Uuid
+  day    DateTime  @db.Date
+  count  Int       @default(0)
+  tool   ToolsTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@id([toolId, day])
+  @@map("tools_usage")
+}
+
+/// « Faire une demande » (EF-45) : un agent propose un logiciel, la DSSI répond.
+model ToolsRequest {
+  id            String   @id @default(uuid()) @db.Uuid
+  requesterId   String   @map("requester_id") @db.Uuid
+  title         String
+  justification String
+  /// received | studying | accepted | refused
+  status        String   @default("received")
+  response      String?
+  respondedById String?  @map("responded_by_id") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([requesterId, createdAt])
+  @@index([status, createdAt])
+  @@map("tools_requests")
+}

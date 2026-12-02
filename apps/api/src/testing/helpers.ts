@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { INestApplication } from '@nestjs/common';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { AppModule } from '../app.module.js';
@@ -11,12 +14,29 @@ import type { DiscoveredModule } from '../core/modules/discovery.js';
 export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 export const PASSWORD = 'Un-bon-mot-de-passe-12';
 
+export interface BootOptions {
+  /** Contrôleurs de test ajoutés à l'application. */
+  controllers?: Type<unknown>[];
+  /** Fournisseurs remplacés (l'analyseur antivirus, par exemple). */
+  overrides?: { provide: unknown; useValue: unknown }[];
+}
+
 /** Démarre l'application complète (noyau + modules donnés) sur la base de test. */
-export async function bootApp(discovered: DiscoveredModule[]): Promise<INestApplication> {
+export async function bootApp(
+  discovered: DiscoveredModule[],
+  options: BootOptions = {},
+): Promise<INestApplication> {
   process.env.DATABASE_URL = TEST_DATABASE_URL;
-  const mod = await Test.createTestingModule({
+  // Stockage des fichiers dans un dossier jetable, propre à chaque application de test.
+  process.env.FILES_DIR ??= mkdtempSync(join(tmpdir(), 'intranet-files-'));
+  let builder = Test.createTestingModule({
     imports: [AppModule.forRoot(discovered)],
-  }).compile();
+    controllers: options.controllers ?? [],
+  });
+  for (const o of options.overrides ?? []) {
+    builder = builder.overrideProvider(o.provide).useValue(o.useValue);
+  }
+  const mod = await builder.compile();
   const app = mod.createNestApplication();
   configureApp(app);
   await app.init();

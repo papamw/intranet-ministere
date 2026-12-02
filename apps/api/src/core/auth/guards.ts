@@ -8,13 +8,16 @@ import {
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { CONFIG, type AppConfig } from '../config/config.js';
-import { CSRF_HEADER, SESSION_COOKIE, type AuthedRequest } from './auth.types.js';
-import { ALLOW_PASSWORD_CHANGE, IS_PUBLIC, PERMISSIONS } from './decorators.js';
+import { CSRF_HEADER, SESSION_COOKIE, permissionsOf, type AuthedRequest } from './auth.types.js';
+import { ALLOW_PASSWORD_CHANGE, IS_PUBLIC, OPEN_READ, PERMISSIONS } from './decorators.js';
 import { SessionService } from './session.service.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
-/** Toute route exige une session valide, sauf si elle est marquée `@Public()` (ES-03). */
+/**
+ * Toute route exige une session valide (ES-03), sauf `@Public()` (sans aucun contrôle) et `@OpenRead()` (lecture
+ * libre, AD-11 : sans session, la requête porte les droits du visiteur).
+ */
 @Injectable()
 export class AuthGuard implements CanActivate {
   constructor(
@@ -28,7 +31,14 @@ export class AuthGuard implements CanActivate {
 
     const req = context.switchToHttp().getRequest<AuthedRequest>();
     const auth = await this.sessions.resolve(req.cookies?.[SESSION_COOKIE]);
-    if (!auth) throw new UnauthorizedException('Connexion requise.');
+    if (!auth) {
+      const openRead =
+        this.reflector.getAllAndOverride<boolean>(OPEN_READ, targets) &&
+        SAFE_METHODS.has(req.method);
+      if (!openRead) throw new UnauthorizedException('Connexion requise.');
+      req.visitor = { permissions: await this.sessions.visitorPermissions() };
+      return true;
+    }
     req.auth = auth;
 
     // Tant que le mot de passe provisoire n'est pas changé, seules les routes prévues sont accessibles (EF-02).
@@ -94,8 +104,10 @@ export class PermissionsGuard implements CanActivate {
       context.getClass(),
     ]);
     if (!required?.length) return true;
-    const granted = context.switchToHttp().getRequest<AuthedRequest>().auth?.permissions ?? [];
-    if (required.every((p) => granted.includes(p))) return true;
+    const req = context.switchToHttp().getRequest<AuthedRequest>();
+    if (required.every((p) => permissionsOf(req).includes(p))) return true;
+    // Un visiteur à qui il manque un droit doit se connecter : 401, que l'interface traduit en invitation.
+    if (!req.auth) throw new UnauthorizedException('Connexion requise.');
     throw new ForbiddenException('Droits insuffisants.');
   }
 }

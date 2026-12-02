@@ -76,11 +76,15 @@ describe('contrat du manifeste (EM-05, EM-06)', () => {
       'admin',
       'applications',
       'assistant',
+      'contacts',
       'directory',
+      'documentation',
       'documents',
       'home',
+      'media',
       'news',
       'rooms',
+      'statistics',
       'support',
       'tools',
       'training',
@@ -143,6 +147,8 @@ describe.skipIf(!TEST_DATABASE_URL)(
         expect((await row('admin')).audience.map((a) => a.role.code)).toEqual(['admin']);
         expect((await row('rooms')).audience.map((a) => a.role.code).sort()).toEqual([
           'admin',
+          'agent',
+          'contributor',
           'editor',
         ]);
       });
@@ -192,8 +198,11 @@ describe.skipIf(!TEST_DATABASE_URL)(
     });
 
     describe('menu dynamique GET /api/menu (EF-03)', () => {
-      it('exige une session', async () => {
-        await request(app.getHttpServer()).get('/api/menu').expect(401);
+      it('sans connexion : le menu du visiteur, sans Administration (AD-11)', async () => {
+        const res = await request(app.getHttpServer()).get('/api/menu').expect(200);
+        const ids = (res.body.items as { id: string }[]).map((i) => i.id);
+        expect(ids).toEqual(expect.arrayContaining(['home', 'news', 'documents']));
+        expect(ids).not.toContain('admin');
       });
 
       it('un agent voit les pages principales et les emplacements complémentaires qui le concernent, sans Administration', async () => {
@@ -207,16 +216,20 @@ describe.skipIf(!TEST_DATABASE_URL)(
             'tools',
             'applications',
             'directory',
+            'rooms',
             'support',
             'training',
             'assistant',
+            'media',
+            'contacts',
+            'documentation',
+            'statistics',
           ]),
         );
         expect(idsOf).not.toContain('admin');
-        expect(idsOf).not.toContain('rooms'); // réservé aux éditeurs et administrateurs
       });
 
-      it('l’éditeur voit « Réservation de salles », l’administrateur voit tout', async () => {
+      it('l’éditeur et l’administrateur voient aussi « Réservation de salles » ; l’administrateur voit tout', async () => {
         expect((await menu(['editor'])).map((i) => i.id)).toContain('rooms');
         expect((await menu(['agent', 'admin'])).map((i) => i.id)).toEqual(
           expect.arrayContaining(ids),
@@ -237,16 +250,27 @@ describe.skipIf(!TEST_DATABASE_URL)(
         });
       });
 
-      it('les onglets sont ordonnés comme dans la maquette : 6 en bas, 5 en haut', async () => {
+      it('les onglets sont ordonnés comme dans la maquette : 7 en bas, 8 en haut', async () => {
         const items = await menu(['agent', 'admin']);
         const of = (row: string) => items.filter((i) => i.row === row).map((i) => i.id);
-        expect(of('main')).toEqual(['home', 'news', 'documents', 'tools', 'applications', 'admin']);
+        expect(of('main')).toEqual([
+          'home',
+          'news',
+          'documents',
+          'tools',
+          'applications',
+          'admin',
+          'contacts',
+        ]);
         expect(of('complementary')).toEqual([
           'directory',
           'support',
           'rooms',
           'training',
           'assistant',
+          'media',
+          'statistics',
+          'documentation',
         ]);
       });
 
@@ -283,7 +307,7 @@ describe.skipIf(!TEST_DATABASE_URL)(
         const res = await agent.get('/api/admin/modules').expect(200);
         expect(res.body.items.find((m: { id: string }) => m.id === 'news')).toMatchObject({
           name: 'Actualités et annonces',
-          version: '0.1.0',
+          version: '0.3.0',
           enabled: true,
           core: false,
           audience: [],

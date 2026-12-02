@@ -1,6 +1,12 @@
 /** Données de référence du noyau, communes au seed et aux tests. */
 
 export const ROLES = [
+  {
+    code: 'visitor',
+    name: 'Visiteur (non connecté)',
+    description:
+      'Droits de lecture de quiconque n’est pas connecté (AD-11). Aucun compte ne porte ce rôle.',
+  },
   { code: 'agent', name: 'Agent', description: 'Consulte et télécharge selon son niveau d’accès.' },
   {
     code: 'contributor',
@@ -17,6 +23,7 @@ export const ROLES = [
 
 /** Permissions du noyau (`core.<action>`). Celles des modules viennent de leur manifeste. */
 export const CORE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], string[]> = {
+  visitor: [],
   agent: [],
   contributor: [],
   editor: [],
@@ -26,6 +33,7 @@ export const CORE_PERMISSIONS: Record<(typeof ROLES)[number]['code'], string[]> 
     'core.modules.manage',
     'core.settings.manage',
     'core.audit.read',
+    'core.files.manage',
   ],
 };
 
@@ -43,6 +51,8 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
   'ministry.name': 'Ministère des Infrastructures, des Transports Terrestres et Aériens',
   'session.idle_minutes': 30,
   'files.max_size_mb': 100,
+  // Conservation de la quarantaine avant suppression définitive, à confirmer par la DSSI.
+  'files.quarantine_days': 30,
   // Liste blanche de départ (EF-32), à confirmer par la DSSI.
   'files.allowed_extensions': [
     'pdf',
@@ -55,8 +65,15 @@ export const DEFAULT_SETTINGS: Record<string, unknown> = {
     'txt',
     'csv',
     'zip',
+    'png',
+    'jpg',
   ],
 };
+
+/** Rôle des visiteurs non connectés (AD-11) : jamais attribué à un compte. */
+export const VISITOR_ROLE = 'visitor';
+/** Le visiteur ne reçoit que des permissions de lecture. */
+export const isReadPermission = (permission: string) => permission.endsWith('.read');
 
 /** Toutes les permissions du noyau, sans doublon. */
 export const CORE_PERMISSION_NAMES = [...new Set(Object.values(CORE_PERMISSIONS).flat())].sort();

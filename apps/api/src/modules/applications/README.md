@@ -1,15 +1,14 @@
-# Module « Applications DSSI » (`applications`)
+# Module « Applications DSSI » (phase 4)
 
-Vitrine des applications développées par la DSSI, avec description et lien d’accès.
+Vitrine des applications développées par la DSSI (EF-50 à EF-55). Dépend du noyau seulement.
 
-- **État** : page vide du gabarit ; fonctions réalisées dans la phase indiquée (phase 4).
-- **Route de l'interface** : `/applications` ; routes de l'API sous `/api/applications/`.
-- **Droits** :
-- `applications.manage` : admin
-- **Tables** : `applications` (phase 4).
-- **Événements** : aucun pour l'instant.
-- **Paramètres** : aucun pour l'instant.
+- **Ouvert à tous, sans connexion** (décision du 10/11/2026 : seul le Partage de données demande une connexion, selon la
+  direction). Les fiches se lisent et **ouvrir** une application est libre :
+  `GET /applications/:id/open` compte le clic puis redirige vers l'adresse, qui n'est donnée qu'à l'administrateur.
+- Une application en maintenance ne s'ouvre pas (403 côté serveur) ; une application masquée répond 404 aux agents.
+- Adresses d'accès et de guide : `http` ou `https` seulement, sans identifiant (ES-04).
+- Domaines : table `categories` du noyau (`kind = application`), gérés par l'administrateur.
+- Idées d'application : statut (`received`, `studying`, `accepted`, `refused`) et réponse ; l'administrateur est notifié,
+  l'auteur reçoit la réponse.
 
-Clics comptés dans `usage_counters` (EF-51).
-
-Contrat du module : `src/core/modules/manifest.ts`. Règles de modularité : EM-01 à EM-07 du cahier des charges.
+Routes : `docs/tools-api.md`.

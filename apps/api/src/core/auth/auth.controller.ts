@@ -6,6 +6,7 @@ import { SESSION_COOKIE, type AuthContext, type AuthedRequest } from './auth.typ
 import { AllowPasswordChange, Public } from './decorators.js';
 import { changePasswordSchema, loginSchema, parseBody } from './schemas.js';
 import { SessionService } from './session.service.js';
+import { RateLimit } from '../security/rate-limit.js';
 
 const metaOf = (req: AuthedRequest): RequestMeta => ({
   ipAddress: req.ip,
@@ -29,6 +30,7 @@ export class AuthController {
     };
   }
 
+  @RateLimit({ name: 'login', max: 200, windowSeconds: 900 })
   @Public()
   @Post('login')
   @HttpCode(200)
@@ -74,6 +76,7 @@ export class AuthController {
     return this.profile(req.auth!);
   }
 
+  @RateLimit({ name: 'change-password', max: 10, windowSeconds: 900, by: 'account' })
   @Post('change-password')
   @HttpCode(204)
   @AllowPasswordChange()

@@ -2,11 +2,13 @@ import { expect, test } from '@playwright/test';
 import { GOOD_PASSWORD, mockApi } from './fixtures';
 
 test.describe('connexion (API simulée)', () => {
-  test('un visiteur est renvoyé à la connexion, puis retrouve la page demandée après s’être connecté', async ({
+  test('un visiteur consulte sans connexion, se connecte depuis la barre, puis retrouve la page où il était', async ({
     page,
   }) => {
     await mockApi(page, { authenticated: false });
     await page.goto('/outils');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Outils informatiques');
+    await page.getByRole('link', { name: 'Se connecter', exact: true }).click();
     await expect(page).toHaveURL(/\/connexion$/);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Connexion');
 
@@ -37,15 +39,17 @@ test.describe('connexion (API simulée)', () => {
     await page.getByLabel('Nouveau mot de passe', { exact: true }).fill('Nouveau-mot-de-passe-34');
     await page.getByLabel('Confirmer le nouveau mot de passe').fill('Nouveau-mot-de-passe-34');
     await page.getByRole('button', { name: 'Enregistrer le mot de passe' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour, Awa');
   });
 
-  test('la déconnexion ramène à l’écran de connexion', async ({ page }) => {
+  test('la déconnexion ramène à l’accueil, en visiteur', async ({ page }) => {
     await mockApi(page);
-    await page.goto('/');
+    await page.goto('/outils');
     await page.getByRole('button', { name: /Awa Diop/ }).click();
     await page.getByRole('button', { name: 'Se déconnecter' }).click();
-    await expect(page).toHaveURL(/\/connexion$/);
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenue sur l’intranet');
+    await expect(page.getByRole('link', { name: 'Se connecter', exact: true })).toBeVisible();
   });
 
   test('tout se fait au clavier : lien d’évitement en premier, formulaire rempli et envoyé sans souris', async ({
@@ -62,6 +66,6 @@ test.describe('connexion (API simulée)', () => {
     await page.keyboard.press('Tab');
     await page.keyboard.type(GOOD_PASSWORD);
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Accueil');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bonjour, Awa');
   });
 });

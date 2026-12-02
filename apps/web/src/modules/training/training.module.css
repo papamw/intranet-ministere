@@ -1,0 +1,92 @@
+/* Formations. Couleurs : jetons de design uniquement. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.title {
+  margin: 0;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.subtitle {
+  margin: 0;
+  color: var(--texte-secondaire);
+  font-size: 16px;
+}
+.subnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.subnav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hauteur-cible);
+  padding: 0 16px;
+  border-radius: var(--rayon-bouton);
+  border: 1px solid var(--bordure-champ);
+  background: var(--blanc);
+  color: var(--texte);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.subnav a:hover {
+  background: var(--fond-vert-pale);
+}
+.subnav a[aria-current='page'] {
+  background: var(--vert-principal);
+  border-color: var(--vert-principal);
+  color: var(--blanc);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--texte-secondaire);
+  font-size: 14px;
+}
+.search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.cancelled {
+  color: var(--texte-secondaire);
+}
+.homeList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.homeItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.homeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}

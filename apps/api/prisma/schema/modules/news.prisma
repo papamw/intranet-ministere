@@ -1,0 +1,100 @@
+// Tables du module « news » : toutes préfixées `news_` (AD-03).
+//
+// Les références vers le noyau (auteur, catégorie) sont de simples identifiants, sans relation Prisma : une relation
+// exige un champ inverse dans le modèle du noyau, qui citerait alors le module (EM-01). L'intégrité est vérifiée par
+// le service (catégorie existante, suppression refusée si elle est utilisée).
+
+enum NewsStatus {
+  draft
+  submitted
+  published
+  rejected
+  archived
+}
+
+/// Publication : actualité, annonce ou note de service (EF-20 à EF-25).
+model NewsPost {
+  id              String     @id @default(uuid()) @db.Uuid
+  title           String
+  /// HTML assaini (sous-ensemble sûr), avant enregistrement et avant affichage (ES-04).
+  body            String
+  /// Texte brut du corps, pour l'extrait et la future recherche.
+  bodyText        String     @map("body_text")
+  categoryId      String     @map("category_id") @db.Uuid
+  authorId        String     @map("author_id") @db.Uuid
+  status          NewsStatus @default(draft)
+  pinned          Boolean    @default(false)
+  submittedAt     DateTime?  @map("submitted_at") @db.Timestamptz(6)
+  /// Éditeur qui a publié ou refusé (différent de l'auteur, EF-23).
+  reviewedById    String?    @map("reviewed_by_id") @db.Uuid
+  rejectionReason String?    @map("rejection_reason")
+  /// Date de publication : future pour une publication différée (EF-22).
+  publishAt       DateTime?  @map("publish_at") @db.Timestamptz(6)
+  /// Date de fin : l'annonce est archivée automatiquement ensuite (EF-25).
+  expiresAt       DateTime?  @map("expires_at") @db.Timestamptz(6)
+  /// Posé quand la notification « nouvelle annonce » a été diffusée.
+  notifiedAt      DateTime?  @map("notified_at") @db.Timestamptz(6)
+  /// Note de service : numéro par année (EF-24), attribué à la publication.
+  number          Int?
+  numberYear      Int?       @map("number_year")
+  /// Les corrections d'une note créent une nouvelle version, visible ; l'ancienne pointe vers la nouvelle.
+  version         Int        @default(1)
+  supersedesId    String?    @map("supersedes_id") @db.Uuid
+  supersededById  String?    @map("superseded_by_id") @db.Uuid
+  createdAt       DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  attachments NewsAttachment[]
+
+  @@unique([numberYear, number, version])
+  @@index([status, publishAt(sort: Desc)])
+  @@index([authorId, status])
+  @@index([categoryId])
+  @@map("news_posts")
+}
+
+/// Compteur annuel des notes de service : incrémenté de façon atomique, sans doublon ni trou (EF-24).
+model NewsCounter {
+  year Int @id
+  last Int @default(0)
+
+  @@map("news_counters")
+}
+
+/// Événement de l'agenda de l'accueil (EF-13).
+model NewsEvent {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  eventDate   DateTime @map("event_date") @db.Date
+  /// Heure au format HH:MM, facultative.
+  eventTime   String?  @map("event_time")
+  location    String?
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([eventDate])
+  @@map("news_events")
+}
+
+/// Image à la une et pièces jointes d'une publication (EF-21, EF-22). Le fichier lui-même est dans le noyau
+/// (`stored_files`) ; l'accès suit celui de la publication, et un fichier n'est servi qu'une fois analysé (EF-34).
+model NewsAttachment {
+  id           String   @id @default(uuid()) @db.Uuid
+  postId       String   @map("post_id") @db.Uuid
+  /// Fichier stocké du noyau (identifiant simple, sans relation : AD-03).
+  storedFileId String   @unique @map("stored_file_id") @db.Uuid
+  /// `image` (une seule par publication) ou `attachment`.
+  role         String
+  name         String
+  extension    String
+  sizeBytes    BigInt   @map("size_bytes")
+  scanStatus   String   @default("pending") @map("scan_status")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  post NewsPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([postId, role, sortOrder])
+  @@map("news_attachments")
+}

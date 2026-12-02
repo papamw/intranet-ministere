@@ -14,8 +14,8 @@ test.describe('gabarit — ordinateur', () => {
     await page.goto('/');
     const bottom = page.getByTestId('row-bottom').locator('a, span[aria-disabled]');
     const top = page.getByTestId('row-top').locator('a, span[aria-disabled]');
-    await expect(bottom).toHaveCount(6);
-    await expect(top).toHaveCount(5);
+    await expect(bottom).toHaveCount(7);
+    await expect(top).toHaveCount(8);
 
     const rects = async (l: typeof bottom) =>
       l.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().toJSON()));
@@ -25,8 +25,8 @@ test.describe('gabarit — ordinateur', () => {
     // Tous les onglets font 168 px de large.
     for (const r of [...b, ...t]) expect(r.width).toBeCloseTo(168, 0);
 
-    // Rangée du haut décalée d'un demi-onglet (84 px) : effet de briques.
-    expect(t[0]!.left - b[0]!.left).toBeCloseTo(84, 0);
+    // Rangée du haut centrée sur l'axe : décalée d'un demi-onglet (84 px) par onglet d'écart (écailles si l'écart est impair).
+    expect(t[0]!.left - b[0]!.left).toBeCloseTo((b.length - t.length) * 84, 0);
 
     // Les deux rangées sont centrées sur le même axe.
     const axis = (r: { left: number; right: number }[]) => (r[0]!.left + r.at(-1)!.right) / 2;
@@ -68,9 +68,9 @@ test.describe('gabarit — ordinateur', () => {
       ['Actualités et annonces', 'Actualités et annonces'],
       ['Partage de données', 'Partage de données'],
       ['Outils informatiques', 'Outils informatiques'],
-      ['Applications DSSI', 'Applications DSSI'],
+      ['Applications DSSI', 'Applications développées par la DSSI'],
       ['Administration', 'Administration des modules'],
-      ['Accueil', 'Accueil'],
+      ['Accueil', 'Bonjour, Awa'],
     ] as const) {
       await page.getByRole('link', { name, exact: true }).click();
       await expect(page.getByRole('heading', { level: 1 })).toHaveText(h1);
@@ -82,6 +82,17 @@ test.describe('gabarit — ordinateur', () => {
     await page.goto('/');
     await expect(page.getByTestId('tabs')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
+    // Les onglets resserrés tiennent dans la page, sans libellé coupé.
+    const tabs = page.getByTestId('tabs').locator('a, span[aria-disabled]');
+    const overflowing = await tabs.evaluateAll((els) =>
+      els
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          return e.scrollWidth > e.clientWidth || r.left < 0 || r.right > window.innerWidth;
+        })
+        .map((e) => e.textContent),
+    );
+    expect(overflowing).toEqual([]);
     await page.setViewportSize({ width: 1280, height: 900 });
     await expect(page.getByTestId('tabs')).toBeHidden();
     await expect(page.getByRole('button', { name: 'Menu' })).toBeVisible();

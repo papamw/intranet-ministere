@@ -14,6 +14,13 @@ services:
       interval: 5s
       retries: 10
 
+  # Antivirus (EF-34) : réseau interne seulement, aucun port publié (ES-12). Le premier démarrage télécharge
+  # les signatures (freshclam) ; en production sans accès externe, voir docs/files.md.
+  clamd:
+    image: clamav/clamav:1.4
+    volumes:
+      - clamdb:/var/lib/clamav
+
   api:
     build: { context: .., dockerfile: deploy/Dockerfile, target: dev }
     command:
@@ -22,8 +29,11 @@ services:
       - npm run generate -w @intranet/api && npm run db:deploy -w @intranet/api && npm run db:seed -w @intranet/api && npm run dev -w @intranet/api
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-intranet}:${POSTGRES_PASSWORD:-change-me-dev-only}@db:5432/${POSTGRES_DB:-intranet}
+      FILES_DIR: /app/var/files
+      CLAMD_HOST: clamd
     volumes:
       - ../apps/api:/app/apps/api
+      - files:/app/var/files
       - /app/apps/api/node_modules
     ports:
       - '127.0.0.1:3000:3000'
@@ -46,3 +56,5 @@ services:
 
 volumes:
   dbdata:
+  files:
+  clamdb:

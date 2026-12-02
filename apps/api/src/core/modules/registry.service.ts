@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import semver from 'semver';
 import { AuditService } from '../audit/audit.service.js';
+import { isReadPermission, VISITOR_ROLE } from '../database/core-data.js';
 import { PRISMA } from '../database/database.module.js';
 import type { PrismaClient } from '../database/prisma-client.js';
 import type { DiscoveredModule } from './discovery.js';
@@ -113,6 +114,7 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
         }
       }
       await this.grantDefaultPermissions(m.id, m.permissions, roleId);
+      await this.dropRetiredPermissions(m.id, Object.keys(m.permissions));
     }
 
     // Un module dont le dossier a disparu reste en base (données conservées) mais devient indisponible.
@@ -123,20 +125,35 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
     this.invalidate();
   }
 
-  /** Accorde les permissions par défaut une seule fois : un retrait fait ensuite par l'administrateur est respecté. */
+  /**
+   * Accorde les permissions par défaut une seule fois par couple (permission, rôle) : un retrait fait ensuite par
+   * l'administrateur est respecté, et un rôle ajouté plus tard à un manifeste reçoit tout de même son droit.
+   * Les entrées anciennes (permission seule, contrat 1.2 et avant) valent pour tous les rôles, sauf le visiteur,
+   * apparu en 1.3.0 (AD-11). Le visiteur ne reçoit jamais qu'un droit de lecture.
+   */
   private async grantDefaultPermissions(
     moduleId: string,
     permissions: Record<string, string[]>,
     roleId: (code: string, moduleId: string) => string,
   ) {
     const key = `modules.${moduleId}.permissions`;
-    const known = new Set(
+    const stored =
       ((await this.prisma.setting.findUnique({ where: { key } }))?.value as string[] | undefined) ??
-        [],
-    );
-    const declared = Object.keys(permissions);
-    for (const permission of declared.filter((p) => !known.has(p))) {
-      for (const code of permissions[permission]!) {
+      [];
+    const known = new Set(stored);
+    const isKnown = (permission: string, code: string) =>
+      known.has(`${permission}@${code}`) || (known.has(permission) && code !== VISITOR_ROLE);
+
+    const pairs: string[] = [];
+    for (const [permission, codes] of Object.entries(permissions)) {
+      for (const code of codes) {
+        pairs.push(`${permission}@${code}`);
+        if (isKnown(permission, code)) continue;
+        if (code === VISITOR_ROLE && !isReadPermission(permission)) {
+          throw new Error(
+            `Module « ${moduleId} » : le visiteur ne peut recevoir que des droits de lecture (« ${permission} »).`,
+          );
+        }
         await this.prisma.rolePermission.upsert({
           where: { roleId_permission: { roleId: roleId(code, moduleId), permission } },
           update: {},
@@ -144,13 +161,27 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
         });
       }
     }
-    if (declared.some((p) => !known.has(p))) {
+    const next = [...new Set([...stored.filter((e) => e.includes('@')), ...pairs])].sort();
+    if (next.length !== stored.length || next.some((e, i) => e !== [...stored].sort()[i])) {
       await this.prisma.setting.upsert({
         where: { key },
-        update: { value: declared },
-        create: { key, value: declared },
+        update: { value: next },
+        create: { key, value: next },
       });
     }
+  }
+
+  /**
+   * Retire des rôles les droits qu'un module ne déclare plus (renommés ou supprimés dans une nouvelle version) : un
+   * droit orphelin resterait dans la liste d'un rôle et ferait refuser l'enregistrement de ses droits. Seuls les droits
+   * du module (préfixe « <id>. ») sont concernés ; ceux d'un module absent ne sont pas touchés.
+   */
+  private async dropRetiredPermissions(moduleId: string, declared: string[]) {
+    const { count } = await this.prisma.rolePermission.deleteMany({
+      where: { permission: { startsWith: `${moduleId}.`, notIn: declared } },
+    });
+    if (count > 0)
+      this.log.log(`Module ${moduleId} : ${count} droit(s) retiré(s) car plus déclaré(s).`);
   }
 
   /** Permissions déclarées par les manifestes des modules installés, avec leur module. */
@@ -161,6 +192,44 @@ export class ModuleRegistryService implements OnApplicationBootstrap {
         module: d.manifest.id,
       })),
     );
+  }
+
+  /** Types de notification déclarés par les manifestes des modules installés : type → libellé et module. */
+  declaredNotificationTypes(): Map<string, { label: string; module: string }> {
+    return new Map(
+      this.discovered.flatMap((d) =>
+        d.manifest.notificationTypes.map(
+          (n) => [n.type, { label: n.label, module: d.manifest.id }] as const,
+        ),
+      ),
+    );
+  }
+
+  /** Blocs d'accueil déclarés par les manifestes des modules installés. */
+  declaredHomeBlocks(): {
+    module: string;
+    id: string;
+    title: string;
+    order: number;
+    column: 'main' | 'side';
+  }[] {
+    return this.discovered.flatMap((d) =>
+      d.manifest.homeBlocks.map((b) => ({ module: d.manifest.id, ...b })),
+    );
+  }
+
+  /**
+   * Modules que cet utilisateur voit : installés, activés ou « bientôt disponibles », dont il est destinataire
+   * (l'administrateur voit tout). Source commune du menu et de la page d'accueil.
+   */
+  async visibleFor(roles: string[]): Promise<ModuleState[]> {
+    const isAdmin = roles.includes('admin');
+    return [...(await this.states()).values()]
+      .filter((m) => m.installed && (m.enabled || m.comingSoon))
+      .filter(
+        (m) => isAdmin || m.audience.length === 0 || m.audience.some((r) => roles.includes(r)),
+      )
+      .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
   }
 
   invalidate() {

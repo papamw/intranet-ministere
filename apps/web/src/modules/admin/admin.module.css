@@ -202,3 +202,63 @@
 .lead {
   margin: 0;
 }
+
+/* Schéma d'architecture (EF-66) : couleurs par jetons de design, jamais seules (l'état est aussi écrit). */
+.archSvg {
+  width: 100%;
+  height: auto;
+  max-width: 760px;
+  font-family: inherit;
+}
+.archLabel {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  fill: var(--texte-secondaire);
+}
+.archOn {
+  fill: var(--fond-vert-pale);
+  stroke: var(--vert-principal);
+  stroke-width: 1.5;
+}
+.archOff {
+  fill: var(--fond);
+  stroke: var(--texte-secondaire);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.archSoon {
+  fill: var(--fond-alerte);
+  stroke: var(--bordure-alerte);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 3;
+}
+.archLink {
+  stroke: var(--bordure-champ);
+  stroke-width: 1.5;
+}
+.archText {
+  font-size: 13px;
+  font-weight: 600;
+  fill: var(--texte);
+}
+.archSmall {
+  font-size: 10px;
+  fill: var(--texte-secondaire);
+}
+.archCore {
+  fill: var(--vert-barre);
+}
+.archCoreTitle {
+  font-size: 14px;
+  font-weight: 700;
+  fill: var(--blanc);
+}
+.archPart {
+  fill: var(--vert-principal);
+}
+.archPartText {
+  font-size: 11px;
+  fill: var(--blanc);
+}

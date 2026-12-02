@@ -438,10 +438,11 @@ describe.skipIf(!TEST_DATABASE_URL)(
     });
 
     describe('rôles et permissions (EF-63)', () => {
-      it('liste les quatre rôles avec leurs permissions et leurs effectifs', async () => {
+      it('liste les cinq rôles, visiteur non connecté compris, avec leurs permissions et leurs effectifs', async () => {
         const { agent } = await admin();
         const res = await agent.get('/api/admin/roles').expect(200);
         expect(res.body.items.map((r: { code: string }) => r.code)).toEqual([
+          'visitor',
           'agent',
           'contributor',
           'editor',
@@ -472,6 +473,28 @@ describe.skipIf(!TEST_DATABASE_URL)(
             { permission: 'documents.upload', module: 'documents' },
           ]),
         );
+      });
+
+      it('le visiteur non connecté ne reçoit que des droits de lecture, et aucun compte ne porte ce rôle (AD-11)', async () => {
+        const a = await admin();
+        const visitorPerms = (await a.agent.get('/api/admin/roles')).body.items.find(
+          (r: { code: string }) => r.code === 'visitor',
+        ).permissions as string[];
+        expect(visitorPerms).toEqual(
+          expect.arrayContaining(['home.read', 'news.read', 'documents.read']),
+        );
+        expect(visitorPerms.every((p) => p.endsWith('.read'))).toBe(true);
+        const res = await a.agent
+          .put('/api/admin/roles/visitor/permissions')
+          .set('X-CSRF-Token', a.csrf)
+          .send({ permissions: [...visitorPerms, 'documents.upload'] })
+          .expect(400);
+        expect(res.body.message).toMatch(/lecture/);
+        await a.agent
+          .post('/api/admin/users')
+          .set('X-CSRF-Token', a.csrf)
+          .send(newAccount({ roles: ['visitor'] }))
+          .expect(400);
       });
 
       it('ajuste les permissions d’un rôle : effet immédiat pour ses utilisateurs, traçage des ajouts et retraits', async () => {

@@ -1,10 +1,16 @@
 # Déploiement : docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
 # Seul Nginx est exposé ; la base et l'API restent sur le réseau interne de Docker (ES-12).
 name: intranet
+# Journaux des conteneurs : rotation par Docker (taille et nombre de fichiers bornés), sans donnée personnelle superflue (ENF-08).
+x-logging: &logging
+  driver: json-file
+  options: { max-size: '20m', max-file: '8' }
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?à définir dans .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?à définir dans .env}
@@ -20,26 +26,47 @@ services:
   migrate:
     build: { context: .., dockerfile: deploy/Dockerfile, target: migrate }
     restart: 'no'
+    logging: *logging
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
     depends_on:
       db: { condition: service_healthy }
 
+  # Antivirus (EF-34) : réseau interne seulement, aucun port publié (ES-12). Mise à jour des signatures sans
+  # accès externe : import manuel des signatures (deploy/scripts/clamav-import.sh, docs/mise-en-service.md).
+  clamd:
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # true sur un serveur sans accès à Internet : les signatures s'importent à la main (deploy/scripts/clamav-import.sh).
+      CLAMAV_NO_FRESHCLAMD: ${CLAMAV_NO_FRESHCLAMD:-false}
+    volumes:
+      - clamdb:/var/lib/clamav
+
   api:
     build: { context: .., dockerfile: deploy/Dockerfile, target: api }
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       SESSION_SECRET: ${SESSION_SECRET:?à définir dans .env (32 caractères minimum)}
       # Le cookie de session est `Secure` (ES-02) : il exige HTTPS. TLS arrive en phase 6 ;
       # pour un essai en HTTP seulement, mettre COOKIE_SECURE=false dans .env.
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      FILES_DIR: /var/lib/intranet/files
+      # Multiplicateur des limites de débit (ES-08) : 1 en production ; plus haut seulement pour un test de charge.
+      RATE_LIMIT_FACTOR: ${RATE_LIMIT_FACTOR:-1}
+      CLAMD_HOST: clamd
+    volumes:
+      - files:/var/lib/intranet/files
     depends_on:
       migrate: { condition: service_completed_successfully }
 
   web:
     build: { context: .., dockerfile: deploy/Dockerfile, target: web }
     restart: unless-stopped
+    logging: *logging
     ports:
       - '${HTTP_PORT:-8080}:8080'
     depends_on:
@@ -47,3 +74,6 @@ services:
 
 volumes:
   dbdata:
+  # Fichiers déposés (AD-08) : à inclure dans la sauvegarde quotidienne avec la base (ENF-04).
+  files:
+  clamdb:

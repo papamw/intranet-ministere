@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { fr } from '../../i18n/fr';
 import { useAuth, useProfile } from '../auth/AuthContext';
 import { CHANGE_PASSWORD_PATH } from '../auth/RequireAuth';
@@ -10,6 +10,7 @@ import s from './UserMenu.module.css';
 export function UserMenu() {
   const profile = useProfile();
   const { logout } = useAuth();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const menuId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -60,7 +61,11 @@ export function UserMenu() {
           <Link className={s.item} to={CHANGE_PASSWORD_PATH} onClick={() => setOpen(false)}>
             {fr.user.changePassword}
           </Link>
-          <button type="button" className={s.item} onClick={() => void logout()}>
+          <button
+            type="button"
+            className={s.item}
+            onClick={() => void logout().then(() => navigate('/'))}
+          >
             {fr.user.logout}
           </button>
         </div>

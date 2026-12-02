@@ -11,8 +11,9 @@
 }
 
 .brand {
-  flex: 1 1 0;
-  min-width: 0;
+  /* Largeur minimale : si les onglets (8 en haut, 7 en bas, 168 px chacun) ne laissent pas la place, la marque passe seule sur sa ligne. */
+  flex: 1 1 120px;
+  min-width: 120px;
   align-self: center;
   padding-bottom: 12px;
   display: flex;
@@ -36,6 +37,17 @@
 .brandSub {
   font-size: 12px;
   color: var(--texte-sur-vert-doux);
+}
+/* Sous 1700 px, la marque est réduite au logo et au titre ; le sous-titre reste lu par les lecteurs d'écran. */
+@media (max-width: 1700px) {
+  .brandSub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 /* Briques : deux rangées empilées, celle du bas devant (z-index 1) */
@@ -180,6 +192,16 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Entre 1281 et 1439 px, huit onglets de 168 px ne tiennent pas : ils se resserrent (ajout de « Statistiques »). */
+@media (min-width: 1281px) and (max-width: 1439px) {
+  .tab {
+    flex-basis: 150px;
+    padding-left: 2px;
+    padding-right: 2px;
+    font-size: 12.5px;
+  }
 }
 
 /* Moins de 1280 px (seuil de la maquette) : menu burger */

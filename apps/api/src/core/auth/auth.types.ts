@@ -19,4 +19,13 @@ export interface AuthContext {
   permissions: string[];
 }
 
-export type AuthedRequest = Request & { auth?: AuthContext };
+/** Visiteur non connecté sur une route en lecture libre (AD-11) : les permissions du rôle visiteur. */
+export interface VisitorContext {
+  permissions: string[];
+}
+
+export type AuthedRequest = Request & { auth?: AuthContext; visitor?: VisitorContext };
+
+/** Permissions de la requête : celles de l'agent connecté, sinon celles du visiteur. */
+export const permissionsOf = (req: AuthedRequest): string[] =>
+  req.auth?.permissions ?? req.visitor?.permissions ?? [];

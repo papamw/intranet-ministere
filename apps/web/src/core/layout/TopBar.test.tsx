@@ -13,13 +13,13 @@ function setup(path = '/') {
 }
 
 describe('TopBar', () => {
-  it('affiche 6 onglets en bas (dont Administration) et 5 en haut, avec les repères nommés', () => {
+  it('affiche 6 onglets actifs en bas (dont Administration), 8 en haut, avec les repères nommés', () => {
     setup();
     const principale = screen.getByRole('navigation', { name: 'Navigation principale' });
     const compl = screen.getByRole('navigation', { name: 'Modules complémentaires' });
     expect(within(principale).getAllByRole('link')).toHaveLength(6);
     expect(within(principale).getByRole('link', { name: 'Administration' })).toBeInTheDocument();
-    expect(compl.children).toHaveLength(5);
+    expect(compl.children).toHaveLength(8);
   });
 
   it('marque la page courante avec aria-current', () => {
@@ -33,7 +33,7 @@ describe('TopBar', () => {
 
   it('les modules complémentaires sont désactivés et non navigables', () => {
     setup();
-    expect(screen.queryByRole('link', { name: /Annuaire/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Assistant documentaire/ })).not.toBeInTheDocument();
     expect(
       screen.getByText(/Assistant documentaire/).closest('[aria-disabled="true"]'),
     ).not.toBeNull();

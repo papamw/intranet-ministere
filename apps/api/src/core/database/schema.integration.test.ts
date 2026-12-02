@@ -29,10 +29,16 @@ describe.skipIf(!url)('modèle de données du noyau (PostgreSQL)', () => {
   });
 
   describe('données de référence', () => {
-    it('le seed est idempotent : quatre rôles, pas de doublon', async () => {
+    it('le seed est idempotent : cinq rôles (visiteur compris), pas de doublon', async () => {
       await seedCore(prisma);
       const roles = await prisma.role.findMany({ orderBy: { code: 'asc' } });
-      expect(roles.map((r) => r.code)).toEqual(['admin', 'agent', 'contributor', 'editor']);
+      expect(roles.map((r) => r.code)).toEqual([
+        'admin',
+        'agent',
+        'contributor',
+        'editor',
+        'visitor',
+      ]);
     });
 
     it('seul l’administrateur consulte le journal d’audit', async () => {

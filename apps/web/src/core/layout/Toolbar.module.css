@@ -81,3 +81,23 @@
     padding: 12px 16px;
   }
 }
+
+/* Visiteur non connecté (AD-11) : bouton « Se connecter » à la place de la cloche et du profil. */
+.signIn {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hauteur-cible);
+  padding: 0 18px;
+  border-radius: var(--rayon-bouton);
+  background: var(--vert-principal);
+  color: var(--blanc);
+  font-weight: 600;
+  text-decoration: none;
+}
+.signIn:hover {
+  background: var(--vert-barre);
+}
+.signIn:focus-visible {
+  outline: 3px solid var(--focus-sur-clair);
+  outline-offset: 2px;
+}

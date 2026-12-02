@@ -41,8 +41,8 @@ Défini et validé par `core/modules/manifest.ts` (schéma strict : tout champ i
 | `auditActions`   | actions que le module écrit au journal                                                    |
 | `dependencies`   | uniquement `core` : un module ne dépend que du noyau                                      |
 
-Les points d'extension recherche, notifications, blocs d'accueil et paramètres seront ajoutés au manifeste (version
-mineure du contrat) avec les phases qui les utilisent.
+Les points d'extension **notifications** (`notificationTypes`) et **blocs d'accueil** (`homeBlocks`) sont portés par le
+manifeste depuis le contrat 1.1.0 (phase 2) ; recherche et paramètres seront ajoutés avec les phases qui les utilisent.
 
 ## Fonctionnement
 
