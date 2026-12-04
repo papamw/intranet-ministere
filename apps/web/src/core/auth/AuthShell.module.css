@@ -11,10 +11,21 @@
   align-items: center;
   gap: 12px;
 }
-.bar img {
+.bar .logo {
   display: block;
-  width: 44px;
+  box-sizing: border-box;
+  width: 56px;
   height: 44px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--blanc);
+  object-fit: contain;
+}
+.fullLogo {
+  display: block;
+  width: 120px;
+  height: auto;
+  margin: 0 auto 8px;
 }
 .brandText {
   display: flex;

@@ -39,8 +39,7 @@ export function Layout() {
           )}
         </main>
         <footer className={s.footer}>
-          {branding.name ?? 'Ministère des Infrastructures, des Transports Terrestres et Aériens'} ·
-          DSSI
+          {branding.name ?? 'Ministère des Infrastructures'} · DSSI
         </footer>
       </div>
     </>

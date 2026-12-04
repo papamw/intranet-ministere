@@ -6,7 +6,8 @@
   "exports": {
     "./tokens.css": "./tokens.css",
     "./fonts.css": "./fonts.css",
-    "./logo.svg": "./logo.svg"
+    "./logo.png": "./logo.png",
+    "./logo-mark.png": "./logo-mark.png"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.0.0"
