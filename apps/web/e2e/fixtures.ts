@@ -741,7 +741,7 @@ export async function mockApi(
       case 'GET /admin/settings':
         return route.fulfill(
           json(200, {
-            ministryName: 'Ministère des Infrastructures, des Transports Terrestres et Aériens',
+            ministryName: 'Ministère des Infrastructures',
             sessionIdleMinutes: 30,
             maxFileSizeMb: 100,
             allowedExtensions: ['pdf', 'docx', 'xlsx'],

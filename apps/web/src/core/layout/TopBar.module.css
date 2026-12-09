@@ -20,10 +20,16 @@
   align-items: center;
   gap: 12px;
 }
-.brand img {
+/* Le logo est noir : il vit sur une pastille blanche, jamais directement sur le vert. */
+.brand .logo {
   display: block;
-  width: 44px;
+  box-sizing: border-box;
+  width: 56px;
   height: 44px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--blanc);
+  object-fit: contain;
 }
 .brandText {
   display: flex;

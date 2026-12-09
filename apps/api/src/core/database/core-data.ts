@@ -48,7 +48,7 @@ export const DEPARTMENTS = [
 
 /** Paramètres par défaut (EF-65). Les valeurs sont celles du cahier des charges. */
 export const DEFAULT_SETTINGS: Record<string, unknown> = {
-  'ministry.name': 'Ministère des Infrastructures, des Transports Terrestres et Aériens',
+  'ministry.name': 'Ministère des Infrastructures',
   'session.idle_minutes': 30,
   'files.max_size_mb': 100,
   // Conservation de la quarantaine avant suppression définitive, à confirmer par la DSSI.

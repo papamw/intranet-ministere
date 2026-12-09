@@ -1,6 +1,6 @@
 # Intranet du ministère
 
-Intranet modulaire du Ministère des Infrastructures, des Transports Terrestres et Aériens (DSSI).
+Intranet modulaire du Ministère des Infrastructures (DSSI).
 
 - `docs/cahier-des-charges.md` : cahier des charges complet (exigences, plan en 8 phases, recette).
 - `docs/maquette/` : maquette de référence (voir `LISEZMOI.md` dans ce dossier).

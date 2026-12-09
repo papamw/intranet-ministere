@@ -4,7 +4,7 @@ Nov 6, 2026 · @Yo
 
 ## 1. Contexte et objectifs
 
-Le ministère des Infrastructures, des Transports Terrestres et Aériens veut un intranet modulaire qui centralise l'information interne, le partage de documents et la distribution d'outils informatiques validés. La DSSI le pilote, l'héberge et le maintient ; Claude Code en réalise le développement à partir de ce cahier des charges et de la maquette de référence.
+Le ministère des Infrastructures veut un intranet modulaire qui centralise l'information interne, le partage de documents et la distribution d'outils informatiques validés. La DSSI le pilote, l'héberge et le maintient ; Claude Code en réalise le développement à partir de ce cahier des charges et de la maquette de référence.
 
 **Objectifs**
 

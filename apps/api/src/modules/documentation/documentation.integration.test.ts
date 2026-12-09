@@ -324,17 +324,22 @@ describe.skipIf(!TEST_DATABASE_URL)('module Documentation (DOC-01 à DOC-07)', (
       const t = await published();
       await agent.agent.get(`/api/documentation/texts/${t.id}/file`).expect(200);
       await other.agent.get(`/api/documentation/texts/${t.id}/file`).expect(200);
-      const seenByManager = (await editor.agent.get(`/api/documentation/texts/${t.id}`).expect(200))
-        .body;
-      expect(seenByManager.downloads).toBe(2);
+      // Le compteur et le journal sont écrits juste après l'envoi du fichier : on attend qu'ils soient là.
+      await vi.waitFor(async () => {
+        const seenByManager = (
+          await editor.agent.get(`/api/documentation/texts/${t.id}`).expect(200)
+        ).body;
+        expect(seenByManager.downloads).toBe(2);
+        expect(
+          await prisma.auditLog.count({
+            where: { action: 'documentation.file_downloaded', objectId: t.id },
+          }),
+        ).toBe(2);
+      });
       // Les lecteurs ne voient pas le compteur.
       expect(
         (await agent.agent.get(`/api/documentation/texts/${t.id}`).expect(200)).body.downloads,
       ).toBeUndefined();
-      const entries = await prisma.auditLog.count({
-        where: { action: 'documentation.file_downloaded', objectId: t.id },
-      });
-      expect(entries).toBe(2);
     });
 
     it('un lecteur ne voit pas le fichier tant qu’il n’est pas analysé', async () => {
