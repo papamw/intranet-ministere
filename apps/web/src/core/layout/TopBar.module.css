@@ -118,8 +118,10 @@
   cursor: default;
 }
 
+/* Même base que .brand : les onglets restent centrés sur la page, pas seulement entre la marque et le bord. */
 .spacer {
-  flex: 1 1 0;
+  flex: 1 1 120px;
+  min-width: 120px;
 }
 
 .burger {
