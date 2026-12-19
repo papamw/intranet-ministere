@@ -43,8 +43,11 @@ docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
 ```
 
 Les migrations et les données de référence sont appliquées automatiquement (service `migrate`).
-Le cookie de session est `Secure` : il exige HTTPS. Pour un essai en HTTP seulement avant la mise en place de TLS
-(phase 6), mettre `COOKIE_SECURE=false` dans `.env`.
+En préproduction et en production, placer un proxy HTTPS devant Nginx avant d’ouvrir l’accès aux agents.
+Conserver `COOKIE_SECURE=true` et limiter l’accès au port HTTP publié au proxy de confiance. Si le proxy
+réside sur un autre hôte, protéger également la liaison entre le proxy et Nginx.
+
+Pour les essais HTTP locaux, utiliser la pile de développement avec des comptes et des données de test.
 
 ### Premier administrateur
 
@@ -58,7 +61,8 @@ changer à sa première connexion. Détails : `docs/auth.md`.
 
 ### Accès
 
-- Interface : `http://<serveur>:8080` (port réglable par `HTTP_PORT`).
+- Interface accessible aux agents : `https://<nom-dns-intranet>` via le proxy HTTPS.
+- Port HTTP utilisé en amont par le proxy : `8080` par défaut, réglable par `HTTP_PORT`.
 - Seul Nginx est exposé. La base et l'API ne sont joignables que sur le réseau interne de Docker.
 - Les conteneurs applicatifs et Nginx ne tournent pas en root.
 - Contrôle de santé : `GET /api/health`.
